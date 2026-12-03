@@ -42,18 +42,23 @@ object RivalState {
     /** Nivel del edificio [id] del rival; 0 si no lo tiene o si el rival está apagado. */
     fun nivel(id: String): Int = if (Configuracion.rivalActivo) edificios[id] ?: 0 else 0
 
-    /** Formato: "dinero|ESTADO|victoria|derrota|fin|id:nivel,id:nivel". */
+    /**
+     * Formato v2: "dinero|ESTADO|victoria|derrota|fin|id:nivel,id:nivel|PERFIL".
+     * La v1 (sin el ultimo campo) se sigue leyendo como perfil NORMAL.
+     */
     fun serializar(): String {
         val ed = edificios.entries.joinToString(",") { "${it.key}:${it.value}" }
-        return "$dinero|${estado.name}|$ciclosVictoria|$ciclosDerrota|${if (finPartidaMostrado) 1 else 0}|$ed"
+        return "$dinero|${estado.name}|$ciclosVictoria|$ciclosDerrota|${if (finPartidaMostrado) 1 else 0}|$ed|${perfil.name}"
     }
 
     /** Nunca lanza: una cadena vacia o corrupta deja el estado en reset(). */
     fun deserializar(s: String?) {
         if (s.isNullOrBlank()) { reset(); return }
         try {
-            val p = s.split("|", limit = 6)
+            val p = s.split("|", limit = 7)
             if (p.size < 6) { reset(); return }
+            // v1: 6 campos, partida guardada antes de las dificultades.
+            val pf = if (p.size == 6) RivalPerfil.NORMAL else RivalPerfil.valueOf(p[6].trim())
             val d = p[0].trim().toLong()
             val e = RivalEstado.valueOf(p[1].trim())
             val v = p[2].trim().toInt()
@@ -70,6 +75,7 @@ object RivalState {
                 }
             }
             if (d < 0 || v < 0 || de < 0) { reset(); return }
+            perfil = pf
             dinero = d
             estado = e
             ciclosVictoria = v
