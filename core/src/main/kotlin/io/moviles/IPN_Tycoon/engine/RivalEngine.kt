@@ -6,6 +6,7 @@ import io.moviles.IPN_Tycoon.rival.RivalAccion
 import io.moviles.IPN_Tycoon.rival.RivalAgent
 import io.moviles.IPN_Tycoon.rival.ReglaFinPartida
 import io.moviles.IPN_Tycoon.rival.RivalState
+import io.moviles.IPN_Tycoon.rival.descripcion
 import kotlin.math.roundToLong
 
 /** Resultado de la partida contra el rival (lo usa la etapa de fin de partida). */
@@ -30,7 +31,11 @@ class RivalEngine(
         // El ingreso del rival escala con su dificultad (x1.0 en NORMAL).
         RivalState.dinero += (MercadoAlumnos.ingresoRival() * RivalState.parametros.multiplicadorIngreso).roundToLong()
         val ciclo = cicloActual(cycle)
-        agent.tomarTurno(ciclo).forEach(onAccion)
+        agent.tomarTurno(ciclo).forEach { accion ->
+            // La bitácora alimenta la ventana "Inteligencia del rival".
+            RivalState.bitacora.registrar(ciclo, accion.descripcion())
+            onAccion(accion)
+        }
         ReglaFinPartida.evaluar(ciclo, MercadoAlumnos.cuotaJugador())?.let(onFinPartida)
     }
 }

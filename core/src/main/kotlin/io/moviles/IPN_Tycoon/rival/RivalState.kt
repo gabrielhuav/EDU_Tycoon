@@ -20,6 +20,9 @@ object RivalState {
     /** Parametros de la dificultad actual. */
     val parametros: ParametrosRival get() = perfil.p
 
+    /** Ultimas acciones del rival (solo en memoria, no se guarda). */
+    val bitacora = BitacoraRival()
+
     /** Fija la dificultad de una partida nueva y su dinero inicial. */
     fun aplicarPerfil(nuevo: RivalPerfil) {
         perfil = nuevo
@@ -28,6 +31,7 @@ object RivalState {
 
     fun reset() {
         perfil = RivalPerfil.NORMAL
+        bitacora.limpiar()
         dinero = DINERO_INICIAL
         edificios.clear()
         estado = RivalEstado.EXPANDIR
@@ -75,6 +79,7 @@ object RivalState {
                 }
             }
             if (d < 0 || v < 0 || de < 0) { reset(); return }
+            bitacora.limpiar()
             perfil = pf
             dinero = d
             estado = e
