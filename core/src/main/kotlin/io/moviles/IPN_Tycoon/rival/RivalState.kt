@@ -14,8 +14,20 @@ object RivalState {
     var ciclosVictoria: Int = 0
     var ciclosDerrota: Int = 0
     var finPartidaMostrado: Boolean = false
+    /** Dificultad de esta partida; se guarda con ella. */
+    var perfil: RivalPerfil = RivalPerfil.NORMAL
+
+    /** Parametros de la dificultad actual. */
+    val parametros: ParametrosRival get() = perfil.p
+
+    /** Fija la dificultad de una partida nueva y su dinero inicial. */
+    fun aplicarPerfil(nuevo: RivalPerfil) {
+        perfil = nuevo
+        dinero = nuevo.p.dineroInicial
+    }
 
     fun reset() {
+        perfil = RivalPerfil.NORMAL
         dinero = DINERO_INICIAL
         edificios.clear()
         estado = RivalEstado.EXPANDIR

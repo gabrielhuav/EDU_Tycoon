@@ -17,6 +17,8 @@ class RivalAgent(private val random: Random = Random.Default) {
         const val NIVEL_INICIAL = 1
         /** Ciclos iniciales en los que el rival no compra ni mejora. */
         const val CICLOS_GRACIA = 3
+        /** Variacion aleatoria al elegir edificio en el perfil NORMAL. */
+        const val RUIDO = 0.02
         /** Edificios que el rival nunca compra (la escuela inicial del jugador). */
         val EDIFICIOS_PROTEGIDOS: Set<String> = setOf("escom_hitbox")
     }
