@@ -26,25 +26,9 @@ class SeleccionPartida(game: Main) : BaseScreen(game) {
     }
 
 
-    private fun generatePixelFont(size: Int): BitmapFont {
-        val fontFile = "font.ttf".toInternalFile()
-        return if (fontFile.exists()) {
-            val generator = FreeTypeFontGenerator(fontFile)
-            val parameter = FreeTypeFontGenerator.FreeTypeFontParameter().apply {
-                this.size = size
-                color = Color.WHITE
-                borderWidth = 2f
-                borderColor = Color.valueOf("3e3e54")
-                minFilter = Texture.TextureFilter.Nearest
-                magFilter = Texture.TextureFilter.Nearest
-            }
-            val font = generator.generateFont(parameter)
-            generator.dispose()
-            font
-        } else {
-            BitmapFont().apply { data.setScale(size / 15f) }
-        }
-    }
+    /** Fredoka One con contorno oscuro (misma letra que ventanas y HUD). */
+    private fun generatePixelFont(size: Int): BitmapFont =
+        EstiloUI.nuevaFuente(size + 2, contorno = true)
 
     override fun show() {
         super.show()

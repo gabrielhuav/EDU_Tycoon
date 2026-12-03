@@ -1,15 +1,21 @@
 package io.moviles.IPN_Tycoon
 
+import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.Pixmap
 import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.graphics.g2d.BitmapFont
 import com.badlogic.gdx.graphics.g2d.NinePatch
+import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator
+import com.badlogic.gdx.scenes.scene2d.ui.Label
 import com.badlogic.gdx.scenes.scene2d.ui.Skin
+import com.badlogic.gdx.scenes.scene2d.ui.TextField
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton.TextButtonStyle
 import com.badlogic.gdx.scenes.scene2d.ui.Window.WindowStyle
 import com.badlogic.gdx.scenes.scene2d.utils.NinePatchDrawable
 import com.kotcrab.vis.ui.widget.VisImageButton
+import com.kotcrab.vis.ui.widget.VisTextButton
+import com.kotcrab.vis.ui.widget.VisTextField
 
 /**
  * Botones y ventanas del estilo tycoon para todo el juego.
@@ -64,24 +70,31 @@ object EstiloUI {
      * usen el estilo tycoon. Llamar una vez tras VisUI.load().
      */
     fun aplicar(skin: Skin) {
-        val font = skin.getFont("default-font")
+        // Fredoka en todo el juego: texto normal, y con contorno para botones y títulos.
+        val vieja = skin.getFont("default-font")
+        val texto = fuente(16)
+        val conContorno = fuente(16, contorno = true)
+        reemplazarFuente(skin, vieja, texto)
+        skin.add("default-font", texto, BitmapFont::class.java)
 
         // Botones: "default" verde (acción principal) y "naranja" (secundaria/salir).
-        val verde = boton(font, Variante.VERDE)
+        val verde = boton(conContorno, Variante.VERDE)
         skin.get(TextButtonStyle::class.java).apply {
+            font = conContorno
             up = verde.up; over = verde.over; down = verde.down; disabled = verde.disabled
             checked = null; focused = null
             fontColor = verde.fontColor; downFontColor = verde.downFontColor
             overFontColor = null; disabledFontColor = verde.disabledFontColor
             pressedOffsetY = verde.pressedOffsetY
         }
-        skin.add("naranja", boton(font, Variante.NARANJA), TextButtonStyle::class.java)
+        skin.add("naranja", boton(conContorno, Variante.NARANJA), TextButtonStyle::class.java)
 
         // Ventanas: panel azul noche con encabezado verde y esquinas redondeadas.
         listOf("default", "dialog").forEach { nombre ->
             if (skin.has(nombre, WindowStyle::class.java)) {
                 skin.get(nombre, WindowStyle::class.java).apply {
                     background = fondoVentana()
+                    titleFont = fuente(18, contorno = true)
                     titleFontColor = Color.WHITE
                 }
             }
@@ -91,6 +104,80 @@ object EstiloUI {
             skin.get("close-window", VisImageButton.VisImageButtonStyle::class.java).apply {
                 up = null; over = null; down = null; checked = null; focused = null
             }
+        }
+    }
+
+    // ── Fuente (Fredoka One, OFL: assets/fuentes/OFL-Fredoka.txt) ─────
+
+    private val fuentes = HashMap<String, BitmapFont>()
+
+    /**
+     * Fredoka One de [tam] píxeles virtuales (las pantallas usan 800×480).
+     * Se rasteriza al tamaño físico de la pantalla y se escala hacia abajo,
+     * así se ve nítida en cualquier resolución. [contorno] agrega un borde
+     * oscuro como el texto de los botones. Las fuentes las libera [dispose].
+     */
+    fun fuente(tam: Int, contorno: Boolean = false): BitmapFont =
+        fuentes.getOrPut("$tam|$contorno") { nuevaFuente(tam, contorno) }
+
+    /** Como [fuente], pero sin caché: quien la pide la libera (pantallas de menú). */
+    fun nuevaFuente(tam: Int, contorno: Boolean = false): BitmapFont {
+        val escala = (Gdx.graphics.height / 480f).coerceAtLeast(1f)
+        val archivo = Gdx.files.internal("fuentes/FredokaOne-Regular.ttf")
+        val gen = FreeTypeFontGenerator(archivo)
+        val font = gen.generateFont(FreeTypeFontGenerator.FreeTypeFontParameter().apply {
+            size = (tam * escala).toInt()
+            color = Color.WHITE
+            if (contorno) {
+                borderWidth = 1.6f * escala
+                borderColor = CONTORNO
+            }
+            minFilter = Texture.TextureFilter.Linear
+            magFilter = Texture.TextureFilter.Linear
+            characters = FreeTypeFontGenerator.DEFAULT_CHARS + "¡¿—·←★"
+        })
+        gen.dispose()
+        font.data.setScale(1f / escala)
+        font.setUseIntegerPositions(false)
+        return font
+    }
+
+    /** Cambia [vieja] por [nueva] en todos los estilos del skin que la usan. */
+    private fun reemplazarFuente(skin: Skin, vieja: BitmapFont, nueva: BitmapFont) {
+        for (estilo in skin.getAll(Label.LabelStyle::class.java)?.values() ?: emptyList())
+            if (estilo.font == vieja) estilo.font = nueva
+        for (clase in listOf(TextButtonStyle::class.java, VisTextButton.VisTextButtonStyle::class.java))
+            for (estilo in skin.getAll(clase)?.values() ?: emptyList())
+                if (estilo.font == vieja) estilo.font = nueva
+        for (clase in listOf(TextField.TextFieldStyle::class.java, VisTextField.VisTextFieldStyle::class.java))
+            for (estilo in skin.getAll(clase)?.values() ?: emptyList()) {
+                if (estilo.font == vieja) estilo.font = nueva
+                if (estilo.messageFont == vieja) estilo.messageFont = nueva
+            }
+        for (estilo in skin.getAll(WindowStyle::class.java)?.values() ?: emptyList())
+            if (estilo.titleFont == vieja) estilo.titleFont = nueva
+    }
+
+    // ── Tarjetas e íconos para el contenido de las ventanas ───────────
+
+    private val iconos = HashMap<String, Texture>()
+
+    /** Ícono blanco de assets/ui (se tiñe con el color de la imagen). */
+    fun icono(nombre: String): Texture = iconos.getOrPut(nombre) {
+        Texture(Gdx.files.internal("ui/$nombre.png"), true).apply {
+            setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear)
+        }
+    }
+
+    /** Recuadro interior de las ventanas: azul un poco más claro con borde suave. */
+    fun tarjeta(): NinePatchDrawable = cache.getOrPut("tarjeta") {
+        val lado = 10 * 2 + 4
+        val pm = Pixmap(lado, lado, Pixmap.Format.RGBA8888)
+        pm.blending = Pixmap.Blending.None
+        redondeado(pm, 0, 0, lado, lado, 10, Color.valueOf("3a4470"))
+        redondeado(pm, 2, 2, lado - 4, lado - 4, 8, Color.valueOf("2a3256"))
+        NinePatchDrawable(NinePatch(textura(pm), 10, 10, 10, 10)).apply {
+            leftWidth = 12f; rightWidth = 12f; topHeight = 8f; bottomHeight = 8f
         }
     }
 
@@ -164,5 +251,9 @@ object EstiloUI {
         texturas.forEach { it.dispose() }
         texturas.clear()
         cache.clear()
+        iconos.values.forEach { it.dispose() }
+        iconos.clear()
+        fuentes.values.forEach { it.dispose() }
+        fuentes.clear()
     }
 }

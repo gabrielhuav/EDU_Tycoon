@@ -34,23 +34,9 @@ class PartidasGuardadas(game: Main) : BaseScreen(game) {
     private var saveSlot2: GameSaveData? = null
     private var saveSlot3: GameSaveData? = null
 
-    private fun generateFont(size: Int): BitmapFont {
-        val fontFile = "font.ttf".toInternalFile()
-        return if (fontFile.exists()) {
-            val generator = FreeTypeFontGenerator(fontFile)
-            val param = FreeTypeFontGenerator.FreeTypeFontParameter().apply {
-                this.size   = size
-                color       = Color.WHITE
-                borderWidth = 1.5f
-                borderColor = Color.valueOf("3e3e54")
-                minFilter   = Texture.TextureFilter.Nearest
-                magFilter   = Texture.TextureFilter.Nearest
-            }
-            val font = generator.generateFont(param)
-            generator.dispose()
-            font
-        } else BitmapFont().apply { data.setScale(size / 15f) }
-    }
+    /** Fredoka One con contorno oscuro (misma letra que ventanas y HUD). */
+    private fun generateFont(size: Int): BitmapFont =
+        EstiloUI.nuevaFuente(size + 2, contorno = true)
 
     override fun show() {
         super.show()

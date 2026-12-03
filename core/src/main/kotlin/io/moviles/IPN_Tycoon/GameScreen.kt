@@ -185,15 +185,23 @@ class GameScreen(game: Main) : BaseScreen(game) {
         return tex
     }
 
+    /** Fuente de etiquetas y montos sobre el mapa (Fredoka con contorno, en unidades de mundo). */
     private val worldFont: BitmapFont by lazy {
-        val skinFont = Scene2DSkin.defaultSkin.getFont("default-font")
-        skinFont.data.setScale(1.0f)
-        val fontData = com.badlogic.gdx.graphics.g2d.BitmapFont.BitmapFontData(
-            skinFont.data.fontFile,
-            skinFont.data.flipped
+        // Fuente propia (no la del skin): aquí se cambia su escala y su color.
+        val gen = com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator(
+            "fuentes/FredokaOne-Regular.ttf".toInternalFile()
         )
-        BitmapFont(fontData, skinFont.regions, false).apply {
-            data.setScale(4.5f)
+        gen.generateFont(com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator.FreeTypeFontParameter().apply {
+            size = 56
+            color = Color.WHITE
+            borderWidth = 4f
+            borderColor = Color(0.10f, 0.12f, 0.20f, 1f)
+            minFilter = Texture.TextureFilter.Linear
+            magFilter = Texture.TextureFilter.Linear
+            characters = com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator.DEFAULT_CHARS + "¡¿"
+        }).also { gen.dispose() }.apply {
+            data.setScale(1.2f)
+            setUseIntegerPositions(false)
         }
     }
 
@@ -729,8 +737,8 @@ class GameScreen(game: Main) : BaseScreen(game) {
         val cyanStyle     = Label.LabelStyle(font, Color.CYAN)
         val toastBg       = estilo.panel(EstiloVisual.PANEL, EstiloVisual.PANEL_BORDE, radio = 12)
 
-        moneyLabel   = Label(formatMoney(GameState.dinero), goldStyle).apply { setFontScale(1.1f) }
-        alumnosLabel = Label(formatAlumnos(GameState.alumnosTotales), cyanStyle).apply { setFontScale(1.1f) }
+        moneyLabel   = Label(formatMoney(GameState.dinero), goldStyle)
+        alumnosLabel = Label(formatAlumnos(GameState.alumnosTotales), cyanStyle)
 
         toastLine1 = Label("", Label.LabelStyle(font, Color.GREEN))
         toastLine2 = Label("", Label.LabelStyle(font, Color.CYAN))
@@ -776,11 +784,12 @@ class GameScreen(game: Main) : BaseScreen(game) {
         }
         stage.addActor(rivalToastTable)
 
-        val blanco = Label.LabelStyle(font, Color.WHITE)
+        // Tamaños propios de Fredoka (setFontScale pisaría la escala de la fuente).
+        val blanco = Label.LabelStyle(EstiloUI.fuente(18), Color.WHITE)
         moneyLabel?.style = blanco
         alumnosLabel?.style = blanco
-        reputationLabel = Label("0%", blanco).apply { setFontScale(1.1f) }
-        rivalShareLabel = Label("", blanco).apply { setFontScale(1.0f) }
+        reputationLabel = Label("0%", blanco)
+        rivalShareLabel = Label("", Label.LabelStyle(EstiloUI.fuente(16), Color.WHITE))
 
         // ── Columna izquierda: recursos + reloj del ciclo escolar ──
         val rival = pastilla("ic_rival", EstiloVisual.SALMON, rivalShareLabel!!, 0f)
@@ -808,7 +817,7 @@ class GameScreen(game: Main) : BaseScreen(game) {
             }.show(stage)
         }
         speedIcon = Image(estilo.icono("ic_play")).apply { color = EstiloVisual.MORADO; setScaling(Scaling.fit) }
-        speedLabel = Label("1x", Label.LabelStyle(font, EstiloVisual.TEXTO_OSCURO)).apply { setFontScale(0.8f) }
+        speedLabel = Label("1x", Label.LabelStyle(EstiloUI.fuente(12), EstiloVisual.TEXTO_OSCURO))
         val botonVelocidad = Table().apply {
             background = estilo.boton(EstiloVisual.BOTON_CLARO, EstiloVisual.BOTON_BORDE)
             touchable = com.badlogic.gdx.scenes.scene2d.Touchable.enabled
@@ -860,8 +869,8 @@ class GameScreen(game: Main) : BaseScreen(game) {
 
     /** Reloj del ciclo: tarjeta clara con tiempo y barra, y etiqueta morada debajo. */
     private fun panelReloj(skin: com.badlogic.gdx.scenes.scene2d.ui.Skin, font: BitmapFont): Table {
-        cycleTimerLabel = Label("Ciclo #1", Label.LabelStyle(font, EstiloVisual.TEXTO_OSCURO))
-        cycleStateLabel = Label("Ciclo escolar", Label.LabelStyle(font, Color.WHITE)).apply { setFontScale(0.8f) }
+        cycleTimerLabel = Label("Ciclo #1", Label.LabelStyle(EstiloUI.fuente(15), EstiloVisual.TEXTO_OSCURO))
+        cycleStateLabel = Label("Ciclo escolar", Label.LabelStyle(EstiloUI.fuente(12), Color.WHITE))
 
         val barra = com.badlogic.gdx.scenes.scene2d.Group().apply { setSize(cycleBarMaxWidth, 7f) }
         barra.addActor(Image(estilo.panel(Color(0.84f, 0.83f, 0.90f, 1f), radio = 3)).apply {

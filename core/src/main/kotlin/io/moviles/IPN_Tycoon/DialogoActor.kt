@@ -67,18 +67,18 @@ class DialogoActor(
         labelTexto = Label("", estiloTexto).apply {
             wrap = true
             setAlignment(Align.topLeft)
-            setFontScale(1.2f)
+            setFontScale(font.data.scaleX * 1.2f)
         }
 
         val estiloNombre = Label.LabelStyle(font, negroPuro)
         labelNombre = Label("", estiloNombre).apply {
             setAlignment(Align.left)
-            setFontScale(1.3f)
+            setFontScale(font.data.scaleX * 1.3f)
         }
 
         labelPromptInput = Label("", Label.LabelStyle(font, Color.WHITE)).apply {
             setAlignment(Align.center)
-            setFontScale(1.5f)
+            setFontScale(font.data.scaleX * 1.5f)
             isVisible = false
         }
 
