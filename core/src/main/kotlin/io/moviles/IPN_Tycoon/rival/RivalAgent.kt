@@ -62,20 +62,20 @@ class RivalAgent(private val random: Random = Random.Default) {
     private fun factorRival(): Double =
         MercadoAlumnos.factorAtraccion(1.0 - MercadoAlumnos.cuotaJugador())
 
+    /** Datos con los que decide; [ciclo] solo sirve para explicar el periodo de gracia. */
+    fun contexto(ciclo: Int = Int.MAX_VALUE): ContextoRival = ContextoRival(
+        ciclo = ciclo,
+        dinero = RivalState.dinero,
+        reservaMinima = RivalState.parametros.reservaMinima,
+        ciclosGracia = RivalState.parametros.ciclosGracia,
+        compras = libresAsequibles().size,
+        mejoras = mejorasAsequibles().size,
+        cuotaJugador = MercadoAlumnos.cuotaJugador(),
+        umbralCompetir = RivalState.parametros.umbralCompetir
+    )
+
     /** Decide a que estado debe pasar segun prioridad AHORRAR > COMPETIR > EXPANDIR. */
-    fun siguienteEstado(): RivalEstado {
-        val compras = libresAsequibles()
-        val mejoras = mejorasAsequibles()
-        if (RivalState.dinero < RivalState.parametros.reservaMinima || (compras.isEmpty() && mejoras.isEmpty())) {
-            return RivalEstado.AHORRAR
-        }
-        if (MercadoAlumnos.cuotaJugador() > RivalState.parametros.umbralCompetir && mejoras.isNotEmpty()) {
-            return RivalEstado.COMPETIR
-        }
-        if (compras.isNotEmpty()) return RivalEstado.EXPANDIR
-        // Solo hay mejoras asequibles: competir aunque la cuota sea baja.
-        return RivalEstado.COMPETIR
-    }
+    fun siguienteEstado(): RivalEstado = MotivoRival.decidir(contexto())
 
     // ── Acciones ──────────────────────────────────────────────────────
 
