@@ -12,6 +12,8 @@ class Main(val saveManager: GameSaveManager) : KtxGame<KtxScreen>() {
         Configuracion.cargar()
         VisUI.load()
         Scene2DSkin.defaultSkin = VisUI.getSkin()
+        // Botones verdes/naranjas y ventanas con encabezado: estilo tycoon en todo el juego.
+        EstiloUI.aplicar(VisUI.getSkin())
 
         addScreen(Bienvenida(this))
         addScreen(SeleccionPartida(this))
@@ -25,5 +27,6 @@ class Main(val saveManager: GameSaveManager) : KtxGame<KtxScreen>() {
         super.dispose()
         io.moviles.IPN_Tycoon.engine.AudioManager.dispose()
         VisUI.dispose()
+        EstiloUI.dispose()
     }
 }

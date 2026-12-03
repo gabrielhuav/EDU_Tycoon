@@ -29,9 +29,9 @@ class DecisionEventWindow(
             }.cell(width = 320f, padBottom = 14f)
             row()
 
-            evento.opciones.forEach { opcion ->
+            evento.opciones.forEachIndexed { i, opcion ->
                 val alcanza = puedeElegir(opcion)
-                textButton("${opcion.texto}\n${efectos(opcion)}") {
+                textButton("${opcion.texto}\n${efectos(opcion)}", if (i == 0) "default" else "naranja") {
                     isDisabled = !alcanza
                     onChange {
                         if (!isDisabled) {

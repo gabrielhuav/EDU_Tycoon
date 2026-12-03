@@ -29,14 +29,6 @@ class PartidasGuardadas(game: Main) : BaseScreen(game) {
         }
     }
 
-    private val buttonTexture: Texture by lazy {
-        val pixmap = Pixmap(12, 12, Pixmap.Format.RGBA8888)
-        pixmap.setColor(Color.valueOf("3e3e54")); pixmap.fillRectangle(0, 0, 12, 12)
-        pixmap.setColor(Color.valueOf("8cbd5c")); pixmap.fillRectangle(1, 1, 10, 10)
-        pixmap.setColor(Color.valueOf("c8e6a1")); pixmap.fillRectangle(1, 1, 10, 2)
-        pixmap.setColor(Color.valueOf("5b8c3f")); pixmap.fillRectangle(1, 9, 10, 2)
-        Texture(pixmap).apply { setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest) }
-    }
 
     private var saveSlot1: GameSaveData? = null
     private var saveSlot2: GameSaveData? = null
@@ -79,29 +71,11 @@ class PartidasGuardadas(game: Main) : BaseScreen(game) {
     private fun buildUI() {
         stage.clear()
 
-        val drawable = NinePatchDrawable(NinePatch(buttonTexture, 4, 4, 4, 4))
-
-        val btnStyle = TextButtonStyle().apply {
-            font = titleFont
-            up   = drawable
-            over = drawable.tint(Color.valueOf("d1e8b2"))
-            down = drawable.tint(Color.valueOf("a0a0a0"))
-        }
-
-        val borrarStyle = TextButtonStyle().apply {
-            font = infoFont
-            up   = drawable.tint(Color.valueOf("cc4444"))
-            over = drawable.tint(Color.valueOf("ee6666"))
-            down = drawable.tint(Color.valueOf("aa2222"))
-        }
+        val btnStyle    = EstiloUI.boton(titleFont!!, EstiloUI.Variante.VERDE)
+        val borrarStyle = EstiloUI.boton(infoFont!!, EstiloUI.Variante.NARANJA)
 
         val volverFont = generateFont(18) // Revertido a 18
-        val volverStyle = TextButtonStyle().apply {
-            font = volverFont
-            up   = drawable
-            over = drawable.tint(Color.valueOf("d1e8b2"))
-            down = drawable.tint(Color.valueOf("a0a0a0"))
-        }
+        val volverStyle = EstiloUI.boton(volverFont, EstiloUI.Variante.NARANJA)
 
         val infoStyle = Label.LabelStyle(infoFont, Color.WHITE)
 
@@ -235,7 +209,6 @@ class PartidasGuardadas(game: Main) : BaseScreen(game) {
     override fun dispose() {
         super.dispose()
         backgroundTexture.dispose()
-        buttonTexture.dispose()
         titleFont?.dispose()
         infoFont?.dispose()
     }

@@ -159,20 +159,17 @@ class BuildingInfoWindow(
                 estadoLabel.color = Color.LIGHT_GRAY
                 botonAccion.setText(textoAccion(resultado.costo))
                 botonAccion.isDisabled = false
-                botonAccion.color = Color.WHITE
             }
             is ResultadoCompra.SaldoInsuficiente -> {
                 estadoLabel.setText("Te faltan \$${fmt(resultado.faltante)}")
                 estadoLabel.color = Color.SALMON
                 botonAccion.setText("SALDO INSUFICIENTE")
                 botonAccion.isDisabled = true
-                botonAccion.color = Color.GRAY
             }
             ResultadoCompra.NivelMaximo -> {
                 estadoLabel.setText("")
                 botonAccion.setText("NIVEL MÁXIMO")
                 botonAccion.isDisabled = true
-                botonAccion.color = Color.WHITE
             }
             ResultadoCompra.PropiedadDelRival -> mostrarPropiedadDelRival()
         }
@@ -195,7 +192,6 @@ class BuildingInfoWindow(
         estadoLabel.setText("")
         botonAccion.setText("PROPIEDAD DEL RIVAL")
         botonAccion.isDisabled = true
-        botonAccion.color = Color.SALMON
     }
 
     private fun textoAccion(costo: Long) =

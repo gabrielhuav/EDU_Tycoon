@@ -42,7 +42,7 @@ class FinPartidaWindow(
                 onChange { this@FinPartidaWindow.remove() }
             }
             row()
-            textButton("Menú") {
+            textButton("Menú", "naranja") {
                 onChange {
                     this@FinPartidaWindow.remove()
                     onGoToMainMenu()

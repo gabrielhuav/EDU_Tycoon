@@ -26,23 +26,6 @@ class Bienvenida(game: Main) : BaseScreen(game) {
         } else null
     }
 
-    private val pixelTexture: Texture by lazy {
-        val pixmap = Pixmap(12, 12, Pixmap.Format.RGBA8888)
-        pixmap.blending = Pixmap.Blending.None
-
-        pixmap.setColor(Color.valueOf("3e3e54"))
-        pixmap.fillRectangle(2, 0, 8, 12)
-        pixmap.fillRectangle(0, 2, 12, 8)
-        pixmap.fillRectangle(1, 1, 10, 10)
-        pixmap.setColor(Color.valueOf("8cbd5c"))
-        pixmap.fillRectangle(1, 1, 10, 10)
-        pixmap.setColor(Color.valueOf("5b8c3f"))
-        pixmap.fillRectangle(1, 6, 10, 5)
-        pixmap.setColor(Color.valueOf("c8e6a1"))
-        pixmap.fillRectangle(2, 1, 8, 1)
-
-        Texture(pixmap).apply { setFilter(TextureFilter.Nearest, TextureFilter.Nearest) }
-    }
 
     // --- FONT GENERATION ---
     private fun generatePixelFont(): BitmapFont {
@@ -71,13 +54,7 @@ class Bienvenida(game: Main) : BaseScreen(game) {
         pixelFont = generatePixelFont()
 
         // --- STYLES ---
-        val pixelDrawable = NinePatchDrawable(NinePatch(pixelTexture, 5, 5, 5, 5))
-        val pixelButtonStyle = TextButtonStyle().apply {
-            font = pixelFont
-            up = pixelDrawable
-            over = pixelDrawable.tint(Color.valueOf("d1e8b2"))
-            down = pixelDrawable.tint(Color.valueOf("a0a0a0"))
-        }
+        val pixelButtonStyle = EstiloUI.boton(pixelFont!!, EstiloUI.Variante.VERDE)
 
         // --- UI LAYOUT ---
         stage.actors {
@@ -108,7 +85,6 @@ class Bienvenida(game: Main) : BaseScreen(game) {
 
     override fun dispose() {
         super.dispose()
-        pixelTexture.dispose()
         backgroundTexture?.dispose()
         pixelFont?.dispose()
     }
