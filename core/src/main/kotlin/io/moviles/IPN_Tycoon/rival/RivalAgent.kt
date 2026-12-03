@@ -11,6 +11,7 @@ import kotlin.random.Random
  */
 class RivalAgent(private val random: Random = Random.Default) {
 
+    /** Valores del perfil NORMAL; en juego se leen de [RivalState.parametros]. */
     companion object {
         const val RESERVA_MINIMA = 150_000L
         const val UMBRAL_COMPETIR = 0.60
@@ -32,7 +33,7 @@ class RivalAgent(private val random: Random = Random.Default) {
         acciones.clear()
         // La partida pudo cargarse despues de crear el agente: sincroniza con RivalState.
         if (stateMachine.currentState != RivalState.estado) stateMachine.setInitialState(RivalState.estado)
-        if (ciclo <= CICLOS_GRACIA) return emptyList()
+        if (ciclo <= RivalState.parametros.ciclosGracia) return emptyList()
         stateMachine.update()
         RivalState.estado = stateMachine.currentState
         return acciones.toList()
@@ -65,10 +66,10 @@ class RivalAgent(private val random: Random = Random.Default) {
     fun siguienteEstado(): RivalEstado {
         val compras = libresAsequibles()
         val mejoras = mejorasAsequibles()
-        if (RivalState.dinero < RESERVA_MINIMA || (compras.isEmpty() && mejoras.isEmpty())) {
+        if (RivalState.dinero < RivalState.parametros.reservaMinima || (compras.isEmpty() && mejoras.isEmpty())) {
             return RivalEstado.AHORRAR
         }
-        if (MercadoAlumnos.cuotaJugador() > UMBRAL_COMPETIR && mejoras.isNotEmpty()) {
+        if (MercadoAlumnos.cuotaJugador() > RivalState.parametros.umbralCompetir && mejoras.isNotEmpty()) {
             return RivalEstado.COMPETIR
         }
         if (compras.isNotEmpty()) return RivalEstado.EXPANDIR
@@ -81,7 +82,7 @@ class RivalAgent(private val random: Random = Random.Default) {
     internal fun comprarMejorEdificio() {
         val factor = factorRival()
         val elegido = libresAsequibles().maxByOrNull {
-            it.baseAlumnos * factor / it.precio * (1.0 + random.nextDouble() * 0.02)
+            it.baseAlumnos * factor / it.precio * (1.0 + random.nextDouble() * RivalState.parametros.ruido)
         } ?: return
         if (elegido.precio > RivalState.dinero) return
         RivalState.dinero -= elegido.precio
@@ -91,7 +92,7 @@ class RivalAgent(private val random: Random = Random.Default) {
 
     internal fun mejorarMejorEdificio() {
         val (prop, nivel) = mejorasAsequibles().maxByOrNull { (p, n) ->
-            p.baseAlumnos.toDouble() / costoMejora(p, n) * (1.0 + random.nextDouble() * 0.02)
+            p.baseAlumnos.toDouble() / costoMejora(p, n) * (1.0 + random.nextDouble() * RivalState.parametros.ruido)
         } ?: return
         val costo = costoMejora(prop, nivel)
         if (costo > RivalState.dinero) return
