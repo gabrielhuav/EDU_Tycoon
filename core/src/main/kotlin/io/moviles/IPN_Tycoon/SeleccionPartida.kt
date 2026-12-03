@@ -88,12 +88,13 @@ class SeleccionPartida(game: Main) : BaseScreen(game) {
                         textButton("NUEVA PARTIDA") {
                             style = customButtonStyle
                             onChange {
-                                GameState.reset(GameState.DINERO_INICIAL_REAL)
-                                io.moviles.IPN_Tycoon.rival.RivalState.reset()
-                                PropiedadRepository.resetProgress()
-                                val screen = game.getScreen<GameScreen>()
-                                screen.modoCarga = false
-                                game.setScreen<GameScreen>()
+                                // Primero se elige la dificultad del rival (o sin rival).
+                                DificultadRivalWindow { opcion ->
+                                    NuevaPartida.iniciar(opcion)
+                                    val screen = game.getScreen<GameScreen>()
+                                    screen.modoCarga = false
+                                    game.setScreen<GameScreen>()
+                                }.show(this@SeleccionPartida.stage)
                             }
                         }.cell(width = 450f, height = 90f, padBottom = 25f)
 
