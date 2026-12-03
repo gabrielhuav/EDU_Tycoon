@@ -26,7 +26,6 @@ import com.badlogic.gdx.scenes.scene2d.InputListener
 import com.badlogic.gdx.scenes.scene2d.ui.Image
 import com.badlogic.gdx.scenes.scene2d.ui.Label
 import com.badlogic.gdx.scenes.scene2d.ui.Table
-import com.badlogic.gdx.scenes.scene2d.ui.TextButton
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener
 import com.badlogic.gdx.utils.Align
 import com.badlogic.gdx.utils.Scaling
@@ -50,7 +49,6 @@ import io.moviles.IPN_Tycoon.rival.MercadoAlumnos
 import io.moviles.IPN_Tycoon.rival.RivalAccion
 import io.moviles.IPN_Tycoon.rival.RivalAgent
 import io.moviles.IPN_Tycoon.rival.RivalState
-import ktx.actors.onChange
 import ktx.app.clearScreen
 import ktx.assets.toInternalFile
 import ktx.scene2d.*
@@ -129,6 +127,8 @@ class GameScreen(game: Main) : BaseScreen(game) {
     }
     private var initialZoom = 5f
     private val targetCameraPos = Vector3(-436f, 1360f, 0f)
+    /** Centro de los edificios del mapa; destino del botón "centrar campus". */
+    private val centroCampus = Vector3(-436f, 1360f, 0f)
 
     // ── OPTIMIZACIÓN: Screen-space rect para culling 2D barato ────────
     // Reusable para no generar GC cada frame
@@ -197,14 +197,25 @@ class GameScreen(game: Main) : BaseScreen(game) {
         }
     }
 
-    private val labelBgTexture: Texture by lazy {
-        val pixmap = Pixmap(1, 1, Pixmap.Format.RGBA8888)
-        pixmap.setColor(Color(0f, 0f, 0f, 0.6f))
-        pixmap.fill()
-        val tex = Texture(pixmap)
-        pixmap.dispose()
-        tex.apply { setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear) }
+    // ── Estilo visual tycoon: paneles, íconos y decoración del campus ──
+    private val estilo = EstiloVisual()
+    private val decoracion = DecoracionCampus()
+    private var decoracionGenerada = false
+    private val decoracionVisible = com.badlogic.gdx.utils.Array<DecoracionCampus.Pieza>(false, 256)
+
+    /** Etiqueta flotante de edificio en venta: píldora redondeada (se dibuja en el mundo). */
+    private val etiquetaMundo: com.badlogic.gdx.graphics.g2d.NinePatch by lazy {
+        val base = estilo.panel(Color(0.11f, 0.13f, 0.24f, 0.82f), Color(1f, 0.80f, 0.20f, 0.95f), radio = 14, grosorBorde = 3)
+        // Copia propia: escalar el 9-patch compartido deformaría los paneles del HUD.
+        com.badlogic.gdx.graphics.g2d.NinePatch(base.patch).apply { scale(4f, 4f) }
     }
+    private val loteTexture: Texture by lazy { texturaDeco("lote") }
+    private val letreroTexture: Texture by lazy { texturaDeco("letrero_venta") }
+
+    private fun texturaDeco(nombre: String): Texture =
+        Texture("Mapa/Decoracion/$nombre.png".toInternalFile(), true).apply {
+            setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear)
+        }
 
     // ── Diálogo ───────────────────────────────────────────────────────
     private var dialogoActor: DialogoActor? = null
@@ -216,24 +227,23 @@ class GameScreen(game: Main) : BaseScreen(game) {
     }
     private var backgroundImage: Image? = null
 
-    // ── Icono Menú ────────────────────────────────────────────────────
-    private val menuIconTexture: Texture by lazy {
-        Texture("menuicon.png".toInternalFile()).apply {
-            setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
-        }
-    }
-
     // ── HUD ───────────────────────────────────────────────────────────
     private var moneyLabel:         Label? = null
     private var alumnosLabel:       Label? = null
     private var reputationLabel:    Label? = null
     private var cycleTimerLabel:    Label? = null
+    private var cycleStateLabel:    Label? = null
     private var cycleProgressFill:  Image? = null
-    private var speedButton:        TextButton? = null
-    private val cycleBarMaxWidth:   Float = 110f
+    private var speedIcon:          Image? = null
+    private var speedLabel:         Label? = null
+    private var rivalPanel:         Table? = null
+    private val cycleBarMaxWidth:   Float = 96f
     private var lastMoney:          Long = -1
     private var lastStudents:       Int = -1
     private var lastReputation:     Int = -1
+    private var lastSegundos:       Int = -1
+    private var lastCiclo:          Int = -1
+    private var lastPausado:        Boolean? = null
     private var toastLine1:         Label? = null
     private var toastLine2:         Label? = null
     private var toastTable:         Table? = null
@@ -479,6 +489,9 @@ class GameScreen(game: Main) : BaseScreen(game) {
         lastReputation = -1
         lastCuota      = -1
         lastRivalActivo = null
+        lastSegundos   = -1
+        lastCiclo      = -1
+        lastPausado    = null
         cycleTimer     = 0f
         cycleTimeController.reiniciar()
         hudDirty       = true
@@ -662,8 +675,40 @@ class GameScreen(game: Main) : BaseScreen(game) {
             ))
         }
 
+        // De atrás hacia adelante: así se intercalan bien con los árboles al pintar.
+        renderEntries.sortByDescending { it.bWorldY }
+        if (renderEntries.isNotEmpty()) {
+            centroCampus.set(
+                renderEntries.map { it.bWorldX }.average().toFloat(),
+                renderEntries.map { it.bWorldY }.average().toFloat(),
+                0f
+            )
+        }
+        generarDecoracion()
+
         // Precalcular acumuladores para el HUD
         recalcularHUDCache()
+    }
+
+    /** Terreno (rombo isométrico) que ocupa el edificio a nivel de suelo. */
+    private fun terreno(entry: RenderEntry): DecoracionCampus.Rombo {
+        val semiAncho = entry.propiedad.renderW * 0.5f
+        return DecoracionCampus.Rombo(entry.bWorldX, entry.bWorldY + semiAncho * 0.5f, semiAncho, semiAncho * 0.5f)
+    }
+
+    private fun generarDecoracion() {
+        if (decoracionGenerada) return
+        val m = map ?: return
+        val zonas = m.layers["Logica_Clics"]?.objects
+            ?.filterIsInstance<RectangleMapObject>()
+            ?.map { Rectangle(it.rectangle).apply { x -= 64f; y -= 64f; width += 128f; height += 128f } }
+            ?: emptyList()
+        try {
+            decoracion.generar(m, zonas, renderEntries.map { terreno(it) })
+            decoracionGenerada = true
+        } catch (e: Exception) {
+            Gdx.app.error("DECORACION", "No se pudo generar la decoración: ${e.message}")
+        }
     }
 
     /** Recalcula los totales para el HUD. Se llama solo cuando cambia el estado. */
@@ -682,8 +727,7 @@ class GameScreen(game: Main) : BaseScreen(game) {
         val font          = skin.getFont("default-font")
         val goldStyle     = Label.LabelStyle(font, Color.GOLD)
         val cyanStyle     = Label.LabelStyle(font, Color.CYAN)
-        val whiteDrawable = skin.newDrawable("white", Color(0f, 0f, 0f, 0.45f))
-        val toastBg       = skin.newDrawable("white", Color(0f, 0f, 0f, 0.72f))
+        val toastBg       = estilo.panel(EstiloVisual.PANEL, EstiloVisual.PANEL_BORDE, radio = 12)
 
         moneyLabel   = Label(formatMoney(GameState.dinero), goldStyle).apply { setFontScale(1.1f) }
         alumnosLabel = Label(formatAlumnos(GameState.alumnosTotales), cyanStyle).apply { setFontScale(1.1f) }
@@ -708,7 +752,7 @@ class GameScreen(game: Main) : BaseScreen(game) {
 
         eventTituloLabel = Label("", Label.LabelStyle(font, Color.WHITE))
         eventEfectoLabel = Label("", Label.LabelStyle(font, Color.WHITE))
-        val eventBg = skin.newDrawable("white", Color(0.1f, 0.05f, 0.2f, 0.85f))
+        val eventBg = estilo.panel(Color(0.20f, 0.10f, 0.38f, 0.90f), EstiloVisual.MORADO, radio = 12)
         eventTable = Table().apply {
             background = eventBg
             pad(10f, 18f, 10f, 18f)
@@ -723,7 +767,7 @@ class GameScreen(game: Main) : BaseScreen(game) {
 
         rivalToastLabel = Label("", Label.LabelStyle(font, Color.SALMON))
         rivalToastTable = Table().apply {
-            background = skin.newDrawable("white", Color(0.25f, 0.05f, 0.05f, 0.85f))
+            background = estilo.panel(Color(0.32f, 0.08f, 0.10f, 0.90f), EstiloVisual.SALMON, radio = 12)
             pad(8f, 16f, 8f, 16f)
             add(rivalToastLabel)
             pack()
@@ -732,83 +776,166 @@ class GameScreen(game: Main) : BaseScreen(game) {
         }
         stage.addActor(rivalToastTable)
 
+        val blanco = Label.LabelStyle(font, Color.WHITE)
+        moneyLabel?.style = blanco
+        alumnosLabel?.style = blanco
+        reputationLabel = Label("0%", blanco).apply { setFontScale(1.1f) }
+        rivalShareLabel = Label("", blanco).apply { setFontScale(1.0f) }
+
+        // ── Columna izquierda: recursos + reloj del ciclo escolar ──
+        val rival = pastilla("ic_rival", EstiloVisual.SALMON, rivalShareLabel!!, 0f)
+        rivalPanel = rival
+        val recursos = Table().apply {
+            defaults().left().padBottom(6f)
+            add(Table().apply {
+                add(pastilla("ic_dinero", EstiloVisual.VERDE_DINERO, moneyLabel!!, 112f)).padRight(6f)
+                add(pastilla("ic_reputacion", EstiloVisual.ORO, reputationLabel!!, 72f))
+            }).row()
+            add(Table().apply {
+                add(pastilla("ic_alumnos", EstiloVisual.AZUL_ALUMNOS, alumnosLabel!!, 112f)).padRight(6f)
+                add(rival)
+            }).row()
+            add(panelReloj(skin, font)).padTop(2f).row()
+        }
+
+        // ── Columna derecha: menú y velocidad ──
+        val botonMenu = botonIcono("ic_menu", 28f) {
+            PauseMenuWindow(game) {
+                // Antes de modoCarga = false: hide() ya no guardaría.
+                autoGuardado.guardarAhora()
+                modoCarga = false
+                game.setScreen<SeleccionPartida>()
+            }.show(stage)
+        }
+        speedIcon = Image(estilo.icono("ic_play")).apply { color = EstiloVisual.MORADO; setScaling(Scaling.fit) }
+        speedLabel = Label("1x", Label.LabelStyle(font, EstiloVisual.TEXTO_OSCURO)).apply { setFontScale(0.8f) }
+        val botonVelocidad = Table().apply {
+            background = estilo.boton(EstiloVisual.BOTON_CLARO, EstiloVisual.BOTON_BORDE)
+            touchable = com.badlogic.gdx.scenes.scene2d.Touchable.enabled
+            add(speedIcon).size(22f).padTop(2f).row()
+            add(speedLabel).padTop(-2f)
+            addListener(object : ClickListener() {
+                override fun clicked(event: InputEvent?, x: Float, y: Float) {
+                    actualizarBotonVelocidad(cycleTimeController.alternarVelocidad())
+                }
+            })
+        }
+        actualizarBotonVelocidad(cycleTimeController.velocidadActual)
+        val derecha = Table().apply {
+            defaults().size(54f).padBottom(8f)
+            add(botonMenu).row()
+            add(botonVelocidad).row()
+        }
+
+        // ── Abajo: centrar el campus (izq.) y zoom (der.) ──
+        val botonCentrar = botonIcono("ic_centrar", 30f, EstiloVisual.BOTON_NARANJA,
+            EstiloVisual.BOTON_NARANJA_BORDE, Color.WHITE) {
+            targetCameraPos.set(centroCampus)
+            camera.zoom = 6f; initialZoom = 6f
+        }
+        val zoom = Table().apply {
+            defaults().size(48f).padLeft(8f)
+            add(botonIcono("ic_zoom_menos", 22f) { aplicarZoom(1.25f) })
+            add(botonIcono("ic_zoom_mas", 22f) { aplicarZoom(0.8f) })
+        }
+
         val hudTable = Table().apply {
             setFillParent(true)
-            top()
-            add(Table().apply {
-                background = whiteDrawable
-                pad(8f)
-                add(Label("$ ", goldStyle))
-                add(moneyLabel).padRight(16f)
-                add(Label("Alumnos: ", cyanStyle))
-                add(alumnosLabel).padRight(16f)
-                add(Label("Reputación: ", goldStyle)).padRight(4f)
-                reputationLabel = Label("0%", goldStyle).apply { setFontScale(1.1f) }
-                add(reputationLabel).padRight(18f)
-                rivalShareLabel = Label("", Label.LabelStyle(font, Color.SALMON)).apply { setFontScale(1.1f) }
-                add(rivalShareLabel).padRight(18f)
-
-                // ── Barra de progreso del ciclo escolar + Control de velocidad ──
-                val cycleInfoTable = Table().apply {
-                    cycleTimerLabel = Label("Ciclo: 30s", Label.LabelStyle(font, Color.LIGHT_GRAY)).apply {
-                        setFontScale(0.9f)
-                    }
-                    add(cycleTimerLabel).left().padBottom(3f).row()
-
-                    val barTrack = Table().apply {
-                        background = skin.newDrawable("white", Color(0.18f, 0.18f, 0.24f, 0.95f))
-                        val barGroup = com.badlogic.gdx.scenes.scene2d.Group().apply {
-                            setSize(cycleBarMaxWidth, 8f)
-                        }
-                        val fillImg = Image(skin.newDrawable("white", Color.WHITE)).apply {
-                            color = Color.CYAN
-                            setBounds(0f, 0f, 0f, 8f)
-                        }
-                        cycleProgressFill = fillImg
-                        barGroup.addActor(fillImg)
-                        add(barGroup).width(cycleBarMaxWidth).height(8f)
-                    }
-                    add(barTrack).width(cycleBarMaxWidth).height(8f).left()
-                }
-                add(cycleInfoTable).padRight(10f)
-
-                val btnSpeed = TextButton("1x", skin).apply {
-                    color = Color.GREEN
-                    onChange {
-                        val nuevaVel = cycleTimeController.alternarVelocidad()
-                        setText(nuevaVel.etiqueta)
-                        color = when (nuevaVel) {
-                            VelocidadCiclo.NORMAL -> Color.GREEN
-                            VelocidadCiclo.RAPIDO -> Color.CYAN
-                            VelocidadCiclo.PAUSA  -> Color.ORANGE
-                        }
-                    }
-                }
-                speedButton = btnSpeed
-                add(btnSpeed).width(68f).height(34f)
-            }).left().expandX().pad(10f)
-
-            add(scene2d.image(menuIconTexture) {
-                setScaling(Scaling.fit)
-                setAlign(Align.center)
-                addListener(object : ClickListener() {
-                    override fun clicked(event: InputEvent?, x: Float, y: Float) {
-                        PauseMenuWindow(game) {
-                            // Antes de modoCarga = false: hide() ya no guardaría.
-                            autoGuardado.guardarAhora()
-                            modoCarga = false
-                            game.setScreen<SeleccionPartida>()
-                        }.show(stage)
-                    }
-                })
-            }).right().pad(10f).size(80f)
+            pad(10f)
+            add(recursos).top().left().expand()
+            add(derecha).top().right().row()
+            add(botonCentrar).bottom().left().size(58f)
+            add(zoom).bottom().right()
         }
         stage.addActor(hudTable)
     }
 
+    /** Píldora oscura con ícono de color y valor, como las barras de recursos de los tycoon. */
+    private fun pastilla(icono: String, tinte: Color, valor: Label, anchoMin: Float): Table = Table().apply {
+        background = estilo.panel(EstiloVisual.PANEL, EstiloVisual.PANEL_BORDE, radio = 12)
+        pad(4f, 6f, 4f, 10f)
+        add(Image(estilo.icono(icono)).apply { color = tinte; setScaling(Scaling.fit) }).size(22f).padRight(6f)
+        add(valor).left().minWidth((anchoMin - 44f).coerceAtLeast(0f))
+    }
+
+    /** Reloj del ciclo: tarjeta clara con tiempo y barra, y etiqueta morada debajo. */
+    private fun panelReloj(skin: com.badlogic.gdx.scenes.scene2d.ui.Skin, font: BitmapFont): Table {
+        cycleTimerLabel = Label("Ciclo #1", Label.LabelStyle(font, EstiloVisual.TEXTO_OSCURO))
+        cycleStateLabel = Label("Ciclo escolar", Label.LabelStyle(font, Color.WHITE)).apply { setFontScale(0.8f) }
+
+        val barra = com.badlogic.gdx.scenes.scene2d.Group().apply { setSize(cycleBarMaxWidth, 7f) }
+        barra.addActor(Image(estilo.panel(Color(0.84f, 0.83f, 0.90f, 1f), radio = 3)).apply {
+            setBounds(0f, 0f, cycleBarMaxWidth, 7f)
+        })
+        cycleProgressFill = Image(estilo.panel(Color.WHITE, radio = 3)).apply {
+            color = EstiloVisual.MORADO
+            setBounds(0f, 0f, 0f, 7f)
+        }
+        barra.addActor(cycleProgressFill)
+
+        val tarjeta = Table().apply {
+            background = estilo.boton(EstiloVisual.BOTON_CLARO, EstiloVisual.BOTON_BORDE, radio = 10)
+            pad(4f, 8f, 7f, 10f)
+            add(Image(estilo.icono("ic_reloj")).apply { color = EstiloVisual.MORADO; setScaling(Scaling.fit) })
+                .size(22f).padRight(6f)
+            add(Table().apply {
+                add(cycleTimerLabel).left().row()
+                add(barra).size(cycleBarMaxWidth, 7f).left().padTop(2f)
+            })
+        }
+        val etiqueta = Table().apply {
+            background = estilo.panel(EstiloVisual.MORADO, EstiloVisual.MORADO_OSC, radio = 6)
+            pad(1f, 8f, 2f, 8f)
+            add(cycleStateLabel)
+        }
+        return Table().apply {
+            add(tarjeta).left().row()
+            add(etiqueta).left().padTop(-3f)
+        }
+    }
+
+    /** Botón cuadrado con relieve y un ícono centrado. */
+    private fun botonIcono(
+        icono: String,
+        tamIcono: Float,
+        fondo: Color = EstiloVisual.BOTON_CLARO,
+        borde: Color = EstiloVisual.BOTON_BORDE,
+        tinte: Color = EstiloVisual.MORADO,
+        alTocar: () -> Unit
+    ): Table = Table().apply {
+        background = estilo.boton(fondo, borde)
+        touchable = com.badlogic.gdx.scenes.scene2d.Touchable.enabled
+        add(Image(estilo.icono(icono)).apply { color = tinte; setScaling(Scaling.fit) }).size(tamIcono).padBottom(3f)
+        addListener(object : ClickListener() {
+            override fun clicked(event: InputEvent?, x: Float, y: Float) = alTocar()
+        })
+    }
+
+    private fun actualizarBotonVelocidad(vel: VelocidadCiclo) {
+        val (icono, tinte) = when (vel) {
+            VelocidadCiclo.NORMAL -> "ic_play" to EstiloVisual.MORADO
+            VelocidadCiclo.RAPIDO -> "ic_rapido" to Color(0.10f, 0.62f, 0.85f, 1f)
+            VelocidadCiclo.PAUSA  -> "ic_pausa" to Color(0.92f, 0.45f, 0.10f, 1f)
+        }
+        speedIcon?.drawable = com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable(estilo.icono(icono))
+        speedIcon?.color = tinte
+        speedLabel?.setText(vel.etiqueta)
+    }
+
+    private fun aplicarZoom(factor: Float) {
+        camera.zoom = (camera.zoom * factor).coerceIn(1f, maxZoom)
+        initialZoom = camera.zoom
+    }
+
     // ── Render ────────────────────────────────────────────────────────
     override fun render(delta: Float) {
-        clearScreen(0f, 0f, 0f, 1f)
+        if (modoCarga) {
+            // Fuera de los tiles se ve césped, no un vacío negro.
+            val c = EstiloVisual.CESPED
+            clearScreen(c.r, c.g, c.b, 1f)
+        } else {
+            clearScreen(0f, 0f, 0f, 1f)
+        }
 
         if (modoCarga) {
             actualizarCamara()      // También llama updateScreenRect()
@@ -841,38 +968,39 @@ class GameScreen(game: Main) : BaseScreen(game) {
             val drawLabels    = zoom <= maxZoomForLabels
             val useSmallScale = zoom > maxZoomForFullBuildings
 
-            // ====================== EDIFICIOS COMPRADOS ======================
+            // ====================== ANDADORES (a ras de suelo) ======================
+            decoracion.sueloVisible(screenRect, decoracionVisible)
+            for (i in 0 until decoracionVisible.size) {
+                val s = decoracionVisible[i]
+                r.batch.draw(s.textura, s.x - s.ancho / 2f, s.y - s.alto / 2f, s.ancho, s.alto)
+            }
+
+            // ====================== TERRENOS EN VENTA (a ras de suelo) ======================
             for (entry in renderEntries) {
                 val p = entry.propiedad
-                val rivalNivel = if (p.comprada) 0 else RivalState.nivel(p.id)
-                if (!p.comprada && rivalNivel == 0) continue
-
-                val tex = (if (rivalNivel > 0) rivalTexture(p, rivalNivel) else entry.cachedTex) ?: continue
-
-                // Culling 2D usando coordenadas del EDIFICIO
-                if (!isVisible(entry.bWorldX, entry.bWorldY, p.renderW, p.renderH)) continue
-
-                var drawY = entry.bWorldY
-                var scale = 1f
-
-                // LOD + Fix visual para Edificios generales
-                if (useSmallScale) {
-                    scale = 0.72f
-                    // Subir un poco los edificios 1 y 2 cuando se encogen para que no se hundan
-                    smallBuildingYOffset[p.id]?.let { offset ->
-                        drawY += offset * (zoom - maxZoomForFullBuildings) / 2f
-                    }
-                }
-
-                val w = p.renderW * scale
-                val h = p.renderH * scale
-                // Centrar horizontalmente al escalar (usando el centro original bWorldX)
-                val drawX = entry.bDrawX + (p.renderW - w) * 0.5f
-
-                if (rivalNivel > 0) r.batch.setColor(1f, 0.55f, 0.55f, 1f)
-                r.batch.draw(tex, drawX, drawY, w, h)
-                if (rivalNivel > 0) r.batch.color = Color.WHITE
+                if (p.comprada || RivalState.posee(p.id)) continue
+                val t = terreno(entry)
+                val w = t.semiAncho * 1.3f
+                val h = w * 0.5f
+                if (!isVisible(t.cx, t.cy, w, h)) continue
+                r.batch.draw(loteTexture, t.cx - w / 2f, t.cy - h / 2f, w, h)
+                val lw = (p.renderW * 0.14f).coerceIn(420f, 900f)
+                val lh = lw * 150f / 140f
+                r.batch.draw(letreroTexture, t.cx - lw / 2f, t.cy - lh * 0.15f, lw, lh)
             }
+
+            // ============ EDIFICIOS Y DECORACIÓN, de atrás hacia adelante ============
+            // renderEntries ya viene ordenado por bWorldY descendente; la decoración visible
+            // también, así que basta con mezclar las dos listas.
+            decoracion.visibles(screenRect, incluirMenores = zoom <= maxZoomForLabels, salida = decoracionVisible)
+            var iDeco = 0
+            for (entry in renderEntries) {
+                while (iDeco < decoracionVisible.size && decoracionVisible[iDeco].y > entry.bWorldY) {
+                    dibujarPieza(r.batch, decoracionVisible[iDeco++])
+                }
+                dibujarEdificio(r.batch, entry, zoom, useSmallScale)
+            }
+            while (iDeco < decoracionVisible.size) dibujarPieza(r.batch, decoracionVisible[iDeco++])
 
             // ====================== ETIQUETAS (solo si cerca) ======================
             if (drawLabels) {
@@ -882,8 +1010,8 @@ class GameScreen(game: Main) : BaseScreen(game) {
                     if (entry.propiedad.comprada || RivalState.posee(entry.propiedad.id)) continue
                     // Culling 2D usando coordenadas de la ETIQUETA
                     if (!isVisible(entry.lWorldX, entry.lWorldY, entry.nameBgW * 0.9f, entry.nameBgH * 0.9f)) continue
-                    r.batch.draw(
-                        labelBgTexture,
+                    etiquetaMundo.draw(
+                        r.batch,
                         entry.lWorldX - (entry.nameBgW / 2f),
                         entry.lWorldY - (entry.nameBgH / 2f),
                         entry.nameBgW,
@@ -966,6 +1094,47 @@ class GameScreen(game: Main) : BaseScreen(game) {
         r.batch.end()
     }
 
+    private fun dibujarPieza(batch: com.badlogic.gdx.graphics.g2d.Batch, p: DecoracionCampus.Pieza) {
+        batch.draw(p.textura, p.x - p.ancho / 2f, p.y, p.ancho, p.alto)
+    }
+
+    private fun dibujarEdificio(
+        batch: com.badlogic.gdx.graphics.g2d.Batch,
+        entry: RenderEntry,
+        zoom: Float,
+        useSmallScale: Boolean
+    ) {
+        val p = entry.propiedad
+        val rivalNivel = if (p.comprada) 0 else RivalState.nivel(p.id)
+        if (!p.comprada && rivalNivel == 0) return
+
+        val tex = (if (rivalNivel > 0) rivalTexture(p, rivalNivel) else entry.cachedTex) ?: return
+
+        // Culling 2D usando coordenadas del EDIFICIO
+        if (!isVisible(entry.bWorldX, entry.bWorldY, p.renderW, p.renderH)) return
+
+        var drawY = entry.bWorldY
+        var scale = 1f
+
+        // LOD + Fix visual para Edificios generales
+        if (useSmallScale) {
+            scale = 0.72f
+            // Subir un poco los edificios 1 y 2 cuando se encogen para que no se hundan
+            smallBuildingYOffset[p.id]?.let { offset ->
+                drawY += offset * (zoom - maxZoomForFullBuildings) / 2f
+            }
+        }
+
+        val w = p.renderW * scale
+        val h = p.renderH * scale
+        // Centrar horizontalmente al escalar (usando el centro original bWorldX)
+        val drawX = entry.bDrawX + (p.renderW - w) * 0.5f
+
+        if (rivalNivel > 0) batch.setColor(1f, 0.55f, 0.55f, 1f)
+        batch.draw(tex, drawX, drawY, w, h)
+        if (rivalNivel > 0) batch.color = Color.WHITE
+    }
+
     /**
      * true con una ventana que detiene el juego abierta: una decisión sin responder,
      * el menú de pausa (y lo que se abre desde él) o el fin de partida.
@@ -1011,6 +1180,7 @@ class GameScreen(game: Main) : BaseScreen(game) {
             lastCuota = -1
             hudDirty  = true
             if (!rivalActivo) rivalShareLabel?.setText("")
+            rivalPanel?.isVisible = rivalActivo
         }
 
         if (hudDirty) recalcularHUDCache()
@@ -1045,19 +1215,21 @@ class GameScreen(game: Main) : BaseScreen(game) {
             }
         }
 
-        // Actualizar barra y etiqueta del ciclo escolar en tiempo real
+        // Actualizar reloj y barra del ciclo escolar en tiempo real (solo si cambian)
         val segRestantes = cycleTimeController.segundosRestantes()
         val numCiclo = GameState.ciclosJugados + 1
-        cycleTimerLabel?.setText(
-            if (cycleTimeController.estaPausado) "Ciclo #$numCiclo (PAUSA)"
-            else "Ciclo #$numCiclo (${segRestantes}s)"
-        )
+        val pausado = cycleTimeController.estaPausado
+        if (segRestantes != lastSegundos || numCiclo != lastCiclo || pausado != lastPausado) {
+            lastSegundos = segRestantes; lastCiclo = numCiclo; lastPausado = pausado
+            cycleTimerLabel?.setText("Ciclo #$numCiclo   0:${segRestantes.toString().padStart(2, '0')}")
+            cycleStateLabel?.setText(if (pausado) "En pausa" else "Ciclo escolar")
+        }
         cycleProgressFill?.let { fill ->
             fill.width = cycleBarMaxWidth * cycleTimeController.progreso()
             fill.color = when (cycleTimeController.velocidadActual) {
-                VelocidadCiclo.PAUSA  -> Color.ORANGE
-                VelocidadCiclo.RAPIDO -> Color.GOLD
-                VelocidadCiclo.NORMAL -> Color.CYAN
+                VelocidadCiclo.PAUSA  -> Color(0.92f, 0.45f, 0.10f, 1f)
+                VelocidadCiclo.RAPIDO -> Color(0.10f, 0.62f, 0.85f, 1f)
+                VelocidadCiclo.NORMAL -> EstiloVisual.MORADO
             }
         }
     }
@@ -1087,11 +1259,13 @@ class GameScreen(game: Main) : BaseScreen(game) {
     override fun dispose() {
         super.dispose()
         backgroundTexture.dispose()
-        menuIconTexture.dispose()
         highlightTexture.dispose()
         bubbleTexture.dispose()
         worldFont.dispose()
-        labelBgTexture.dispose()
+        loteTexture.dispose()
+        letreroTexture.dispose()
+        decoracion.dispose()
+        estilo.dispose()
         buildingTextureCache.values.forEach { it?.dispose() }
         buildingTextureCache.clear()
         map?.dispose()

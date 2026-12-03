@@ -1,0 +1,295 @@
+"""Genera los PNG de decoración del mapa y los íconos del HUD.
+
+Todo se dibuja por código (sin arte de terceros) a 4x y se reduce con
+filtro LANCZOS para tener bordes suaves. Uso, desde la raíz del repo:
+
+    python README_for_IAs/tools/generar_estilo_visual.py
+
+Salida:
+    assets/Mapa/Decoracion/*.png   árboles, arbustos, faroles, bancas, lote
+    assets/ui/*.png                íconos del HUD (blancos, se tiñen en código)
+"""
+from pathlib import Path
+import math
+import random
+
+from PIL import Image, ImageDraw, ImageFilter
+
+RAIZ = Path(__file__).resolve().parents[2]
+DECO = RAIZ / "assets" / "Mapa" / "Decoracion"
+UI = RAIZ / "assets" / "ui"
+SS = 4  # supersampling
+
+CONTORNO = (38, 52, 34, 255)
+
+
+def lienzo(w, h):
+    return Image.new("RGBA", (w * SS, h * SS), (0, 0, 0, 0))
+
+
+def guardar(img, ruta, w, h):
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    img.resize((w, h), Image.LANCZOS).save(ruta, optimize=True)
+    print("ok", ruta.relative_to(RAIZ))
+
+
+def elipse(d, cx, cy, rx, ry, color):
+    d.ellipse([(cx - rx) * SS, (cy - ry) * SS, (cx + rx) * SS, (cy + ry) * SS], fill=color)
+
+
+def sombra_suelo(img, cx, cy, rx, ry, alfa=70):
+    capa = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    elipse(ImageDraw.Draw(capa), cx, cy, rx, ry, (20, 40, 15, alfa))
+    capa = capa.filter(ImageFilter.GaussianBlur(3 * SS))
+    img.alpha_composite(capa)
+
+
+# ── Árboles ───────────────────────────────────────────────────────────
+def arbol(nombre, oscuro, medio, claro, semilla):
+    w, h = 160, 200
+    img = lienzo(w, h)
+    d = ImageDraw.Draw(img)
+    rnd = random.Random(semilla)
+    cx, base = w / 2, h - 18
+    sombra_suelo(img, cx + 6, base + 2, 46, 14)
+
+    # Tronco con cara iluminada y cara en sombra
+    tw, th = 14, 62
+    d.rectangle([(cx - tw / 2 - 2) * SS, (base - th) * SS, (cx + tw / 2 + 2) * SS, (base + 2) * SS], fill=CONTORNO)
+    d.rectangle([(cx - tw / 2) * SS, (base - th) * SS, cx * SS, base * SS], fill=(132, 88, 52, 255))
+    d.rectangle([cx * SS, (base - th) * SS, (cx + tw / 2) * SS, base * SS], fill=(98, 62, 36, 255))
+
+    # Copa: racimo de círculos (contorno, sombra, medio, luz)
+    copa_cy = base - th - 34
+    bolas = [(0, 0, 50)] + [
+        (rnd.uniform(-38, 38), rnd.uniform(-34, 22), rnd.uniform(24, 34)) for _ in range(7)
+    ]
+    for dx, dy, r in bolas:
+        elipse(d, cx + dx, copa_cy + dy, r + 3, r + 3, CONTORNO)
+    for dx, dy, r in bolas:
+        elipse(d, cx + dx, copa_cy + dy, r, r, oscuro)
+    for dx, dy, r in bolas:
+        elipse(d, cx + dx - r * 0.15, copa_cy + dy - r * 0.18, r * 0.82, r * 0.80, medio)
+    for dx, dy, r in bolas:
+        if dy < 6:
+            elipse(d, cx + dx - r * 0.32, copa_cy + dy - r * 0.38, r * 0.42, r * 0.38, claro)
+    guardar(img, DECO / f"{nombre}.png", w, h)
+
+
+def arbusto(nombre, oscuro, medio, claro, semilla):
+    w, h = 120, 80
+    img = lienzo(w, h)
+    d = ImageDraw.Draw(img)
+    rnd = random.Random(semilla)
+    cx, cy = w / 2, h - 30
+    sombra_suelo(img, cx + 4, h - 14, 48, 11)
+    bolas = [(rnd.uniform(-30, 30), rnd.uniform(-8, 6), rnd.uniform(16, 22)) for _ in range(6)]
+    for dx, dy, r in bolas:
+        elipse(d, cx + dx, cy + dy, r + 3, r + 3, CONTORNO)
+    for dx, dy, r in bolas:
+        elipse(d, cx + dx, cy + dy, r, r, oscuro)
+    for dx, dy, r in bolas:
+        elipse(d, cx + dx - r * 0.2, cy + dy - r * 0.2, r * 0.75, r * 0.72, medio)
+        elipse(d, cx + dx - r * 0.35, cy + dy - r * 0.4, r * 0.35, r * 0.3, claro)
+    guardar(img, DECO / f"{nombre}.png", w, h)
+
+
+# ── Mobiliario ────────────────────────────────────────────────────────
+def farol():
+    w, h = 48, 200
+    img = lienzo(w, h)
+    d = ImageDraw.Draw(img)
+    cx, base = w / 2, h - 10
+    sombra_suelo(img, cx + 4, base, 14, 5, 60)
+    # base y poste
+    d.rectangle([(cx - 7) * SS, (base - 12) * SS, (cx + 7) * SS, base * SS], fill=(52, 60, 70, 255))
+    d.rectangle([(cx - 3) * SS, (base - 150) * SS, (cx + 3) * SS, base * SS], fill=(70, 80, 92, 255))
+    d.rectangle([cx * SS, (base - 150) * SS, (cx + 3) * SS, base * SS], fill=(48, 56, 66, 255))
+    # lámpara con halo
+    halo = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    elipse(ImageDraw.Draw(halo), cx, base - 160, 20, 20, (255, 240, 170, 120))
+    img.alpha_composite(halo.filter(ImageFilter.GaussianBlur(4 * SS)))
+    d = ImageDraw.Draw(img)
+    elipse(d, cx, base - 160, 11, 13, (52, 60, 70, 255))
+    elipse(d, cx, base - 161, 8, 10, (255, 244, 196, 255))
+    d.rectangle([(cx - 9) * SS, (base - 176) * SS, (cx + 9) * SS, (base - 171) * SS], fill=(52, 60, 70, 255))
+    guardar(img, DECO / "farol.png", w, h)
+
+
+def banca():
+    w, h = 120, 80
+    img = lienzo(w, h)
+    d = ImageDraw.Draw(img)
+    sombra_suelo(img, 62, 62, 46, 9, 60)
+    madera, madera_osc, metal = (186, 128, 74, 255), (140, 92, 50, 255), (60, 66, 74, 255)
+    # patas
+    for x in (26, 92):
+        d.line([(x * SS, 46 * SS), (x * SS, 66 * SS)], fill=metal, width=4 * SS)
+    # asiento isométrico (paralelogramo)
+    d.polygon([(14 * SS, 46 * SS), (90 * SS, 30 * SS), (106 * SS, 38 * SS), (30 * SS, 54 * SS)], fill=madera)
+    d.polygon([(30 * SS, 54 * SS), (106 * SS, 38 * SS), (106 * SS, 42 * SS), (30 * SS, 58 * SS)], fill=madera_osc)
+    # respaldo
+    d.polygon([(14 * SS, 46 * SS), (90 * SS, 30 * SS), (90 * SS, 14 * SS), (14 * SS, 30 * SS)], fill=madera_osc)
+    for y in (18, 25):
+        d.line([(14 * SS, (y + 16) * SS), (90 * SS, y * SS)], fill=madera, width=3 * SS)
+    guardar(img, DECO / "banca.png", w, h)
+
+
+def lote():
+    """Rombo isométrico de terreno en venta (2:1), con borde de banqueta."""
+    w, h = 512, 256
+    img = lienzo(w, h)
+    d = ImageDraw.Draw(img)
+
+    def rombo(m, color):
+        d.polygon(
+            [(w / 2 * SS, m * SS), ((w - 2 * m) * SS, h / 2 * SS), (w / 2 * SS, (h - m) * SS), (2 * m * SS, h / 2 * SS)],
+            fill=color,
+        )
+
+    rombo(2, (150, 150, 145, 255))      # banqueta
+    rombo(12, (196, 194, 184, 255))
+    rombo(22, (170, 128, 84, 255))      # tierra
+    rnd = random.Random(7)
+    for _ in range(160):
+        x, y = rnd.uniform(0.3, 0.7) * w, rnd.uniform(0.3, 0.7) * h
+        if abs(x - w / 2) / (w / 2) + abs(y - h / 2) / (h / 2) < 0.78:
+            elipse(d, x, y, rnd.uniform(2, 5), rnd.uniform(1, 3), (148, 108, 70, 255))
+    guardar(img, DECO / "lote.png", w, h)
+
+
+def losa(nombre, color):
+    """Rombo liso 2:1 para los andadores; se encadenan a lo largo de cada calle."""
+    w, h = 128, 64
+    img = lienzo(w, h)
+    d = ImageDraw.Draw(img)
+    d.polygon([(w / 2 * SS, 0), (w * SS, h / 2 * SS), (w / 2 * SS, h * SS), (0, h / 2 * SS)], fill=color)
+    guardar(img, DECO / f"{nombre}.png", w, h)
+
+
+def letrero_venta():
+    w, h = 140, 150
+    img = lienzo(w, h)
+    d = ImageDraw.Draw(img)
+    sombra_suelo(img, 74, 136, 30, 7, 60)
+    for x in (44, 96):
+        d.rectangle([(x - 3) * SS, 60 * SS, (x + 3) * SS, 138 * SS], fill=(110, 74, 42, 255))
+    d.rounded_rectangle([14 * SS, 12 * SS, 126 * SS, 82 * SS], radius=10 * SS, fill=CONTORNO)
+    d.rounded_rectangle([18 * SS, 16 * SS, 122 * SS, 78 * SS], radius=8 * SS, fill=(244, 160, 40, 255))
+    d.rounded_rectangle([26 * SS, 24 * SS, 114 * SS, 70 * SS], radius=6 * SS, fill=(255, 248, 230, 255))
+    # símbolo de moneda dibujado (sin depender de fuentes)
+    elipse(d, 70, 47, 17, 17, (244, 160, 40, 255))
+    elipse(d, 70, 47, 12, 12, (255, 214, 90, 255))
+    d.rectangle([68 * SS, 36 * SS, 72 * SS, 58 * SS], fill=(160, 96, 20, 255))
+    guardar(img, DECO / "letrero_venta.png", w, h)
+
+
+# ── Íconos del HUD (blancos; se tiñen desde el código) ────────────────
+def icono(nombre, dibujar, n=96):
+    img = lienzo(n, n)
+    dibujar(ImageDraw.Draw(img), n)
+    guardar(img, UI / f"{nombre}.png", n, n)
+
+
+B = (255, 255, 255, 255)
+T = (0, 0, 0, 0)
+
+
+def ic_dinero(d, n):
+    # billete con moneda al centro
+    d.rounded_rectangle([6 * SS, 22 * SS, 90 * SS, 74 * SS], radius=8 * SS, fill=B)
+    d.rounded_rectangle([14 * SS, 30 * SS, 82 * SS, 66 * SS], radius=4 * SS, fill=T)
+    elipse(d, 48, 48, 13, 13, B)
+    elipse(d, 24, 48, 4, 4, B)
+    elipse(d, 72, 48, 4, 4, B)
+
+
+def ic_alumnos(d, n):
+    # birrete
+    d.polygon([(48 * SS, 14 * SS), (90 * SS, 32 * SS), (48 * SS, 50 * SS), (6 * SS, 32 * SS)], fill=B)
+    d.rectangle([26 * SS, 38 * SS, 70 * SS, 60 * SS], fill=B)
+    elipse(d, 48, 60, 22, 9, B)
+    d.line([(84 * SS, 34 * SS), (84 * SS, 66 * SS)], fill=B, width=4 * SS)
+    elipse(d, 84, 70, 5, 6, B)
+
+
+def ic_reputacion(d, n):
+    pts = []
+    for i in range(10):
+        r = 44 if i % 2 == 0 else 19
+        a = -math.pi / 2 + i * math.pi / 5
+        pts.append(((48 + r * math.cos(a)) * SS, (51 + r * math.sin(a)) * SS))
+    d.polygon(pts, fill=B)
+
+
+def ic_reloj(d, n):
+    elipse(d, 48, 48, 40, 40, B)
+    elipse(d, 48, 48, 32, 32, T)
+    d.line([(48 * SS, 48 * SS), (48 * SS, 24 * SS)], fill=B, width=7 * SS)
+    d.line([(48 * SS, 48 * SS), (66 * SS, 58 * SS)], fill=B, width=7 * SS)
+
+
+def ic_menu(d, n):
+    for y in (24, 46, 68):
+        d.rounded_rectangle([16 * SS, (y - 5) * SS, 80 * SS, (y + 5) * SS], radius=5 * SS, fill=B)
+
+
+def ic_play(d, n):
+    d.polygon([(30 * SS, 16 * SS), (80 * SS, 48 * SS), (30 * SS, 80 * SS)], fill=B)
+
+
+def ic_rapido(d, n):
+    d.polygon([(12 * SS, 20 * SS), (48 * SS, 48 * SS), (12 * SS, 76 * SS)], fill=B)
+    d.polygon([(48 * SS, 20 * SS), (84 * SS, 48 * SS), (48 * SS, 76 * SS)], fill=B)
+
+
+def ic_pausa(d, n):
+    d.rounded_rectangle([22 * SS, 18 * SS, 40 * SS, 78 * SS], radius=4 * SS, fill=B)
+    d.rounded_rectangle([56 * SS, 18 * SS, 74 * SS, 78 * SS], radius=4 * SS, fill=B)
+
+
+def ic_centrar(d, n):
+    # casita / campus
+    d.polygon([(48 * SS, 10 * SS), (88 * SS, 44 * SS), (8 * SS, 44 * SS)], fill=B)
+    d.rectangle([18 * SS, 42 * SS, 78 * SS, 84 * SS], fill=B)
+    d.rectangle([40 * SS, 56 * SS, 56 * SS, 84 * SS], fill=T)
+
+
+def ic_zoom_mas(d, n):
+    d.rounded_rectangle([42 * SS, 14 * SS, 54 * SS, 82 * SS], radius=5 * SS, fill=B)
+    d.rounded_rectangle([14 * SS, 42 * SS, 82 * SS, 54 * SS], radius=5 * SS, fill=B)
+
+
+def ic_zoom_menos(d, n):
+    d.rounded_rectangle([14 * SS, 42 * SS, 82 * SS, 54 * SS], radius=5 * SS, fill=B)
+
+
+def ic_rival(d, n):
+    # escudo
+    d.polygon(
+        [(48 * SS, 8 * SS), (84 * SS, 20 * SS), (80 * SS, 56 * SS), (48 * SS, 88 * SS), (16 * SS, 56 * SS), (12 * SS, 20 * SS)],
+        fill=B,
+    )
+    d.polygon([(48 * SS, 20 * SS), (72 * SS, 28 * SS), (69 * SS, 54 * SS), (48 * SS, 76 * SS)], fill=T)
+
+
+if __name__ == "__main__":
+    verde = ((52, 112, 46, 255), (82, 150, 62, 255), (132, 190, 86, 255))
+    arbol("arbol_verde", *verde, semilla=1)
+    arbol("arbol_verde2", (44, 100, 52, 255), (70, 138, 70, 255), (118, 178, 96, 255), semilla=2)
+    arbol("arbol_otono", (168, 76, 34, 255), (214, 112, 46, 255), (244, 168, 82, 255), semilla=3)
+    arbusto("arbusto", *verde, semilla=4)
+    arbusto("arbusto_flores", (52, 112, 46, 255), (82, 150, 62, 255), (238, 128, 150, 255), semilla=5)
+    farol()
+    banca()
+    lote()
+    letrero_venta()
+    losa("andador_borde", (150, 152, 150, 255))
+    losa("andador", (204, 202, 194, 255))
+    for nombre, fn in [
+        ("ic_dinero", ic_dinero), ("ic_alumnos", ic_alumnos), ("ic_reputacion", ic_reputacion),
+        ("ic_reloj", ic_reloj), ("ic_menu", ic_menu), ("ic_play", ic_play), ("ic_rapido", ic_rapido),
+        ("ic_pausa", ic_pausa), ("ic_centrar", ic_centrar), ("ic_zoom_mas", ic_zoom_mas),
+        ("ic_zoom_menos", ic_zoom_menos), ("ic_rival", ic_rival),
+    ]:
+        icono(nombre, fn)
