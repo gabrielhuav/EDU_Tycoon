@@ -60,6 +60,11 @@ class PauseMenuWindow(
             }
             row()
 
+            textButton("Inteligencia del rival") {
+                onChange { RivalIAWindow().show(stage) }
+            }
+            row()
+
             textButton("Menu principal") {
                 onChange {
                     this@PauseMenuWindow.remove()
