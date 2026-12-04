@@ -19,8 +19,11 @@ class FinPartidaWindow(
     private val onGoToMainMenu: () -> Unit
 ) : VisWindow(if (resultado == Resultado.VICTORIA) "¡Victoria!" else "Derrota") {
 
+    private var titleFont: BitmapFont? = null
+
     init {
         isModal = true
+        aplicarFuenteDelTitulo()
 
         val victoria = resultado == Resultado.VICTORIA
         val texto = if (victoria)
@@ -39,7 +42,7 @@ class FinPartidaWindow(
                 onChange { this@FinPartidaWindow.remove() }
             }
             row()
-            textButton("Menú", "naranja") {
+            textButton("Menú") {
                 onChange {
                     this@FinPartidaWindow.remove()
                     onGoToMainMenu()
@@ -53,4 +56,33 @@ class FinPartidaWindow(
 
     fun show(stage: Stage) { stage.addActor(this) }
 
+    /**
+     * La fuente bitmap de VisUI no incluye U+00A1, asi que el titulo pierde el
+     * signo de apertura. Se genera una fuente desde assets/font.ttf solo para
+     * este titulo y se libera al cerrar la ventana.
+     */
+    private fun aplicarFuenteDelTitulo() {
+        val fontFile = "font.ttf".toInternalFile()
+        if (!fontFile.exists()) return
+
+        val generator = FreeTypeFontGenerator(fontFile)
+        val parameter = FreeTypeFontGenerator.FreeTypeFontParameter().apply {
+            size = 15 // mismo tamano que el titulo por defecto de VisUI (skin x1)
+            color = Color.WHITE
+            minFilter = TextureFilter.Nearest
+            magFilter = TextureFilter.Nearest
+            characters = FreeTypeFontGenerator.DEFAULT_CHARS + "¡"
+        }
+        val font = generator.generateFont(parameter)
+        generator.dispose()
+
+        titleFont = font
+        getTitleLabel().setStyle(Label.LabelStyle(font, Color.WHITE))
+    }
+
+    override fun remove(): Boolean {
+        titleFont?.dispose()
+        titleFont = null
+        return super.remove()
+    }
 }

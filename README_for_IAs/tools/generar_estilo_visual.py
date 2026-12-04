@@ -1,4 +1,4 @@
-"""Genera los PNG de decoración del mapa y los íconos del HUD.
+"""Genera los PNG de la ambientación del campus y sus íconos.
 
 Todo se dibuja por código (sin arte de terceros) a 4x y se reduce con
 filtro LANCZOS para tener bordes suaves. Uso, desde la raíz del repo:
@@ -7,7 +7,7 @@ filtro LANCZOS para tener bordes suaves. Uso, desde la raíz del repo:
 
 Salida:
     assets/Mapa/Ambientacion/*.png   árboles, arbustos, faroles, bancas, lote
-    assets/ui/*.png                íconos del HUD (blancos, se tiñen en código)
+    assets/ui/*.png                íconos (reloj, flecha, sol y luna; blancos, se tiñen en código)
 """
 from pathlib import Path
 import math
@@ -233,7 +233,7 @@ def letrero_venta():
     guardar(img, DECO / "letrero_venta.png", w, h)
 
 
-# ── Íconos del HUD (blancos; se tiñen desde el código) ────────────────
+# ── Íconos (blancos; se tiñen desde el código) ────────────────────────
 def icono(nombre, dibujar, n=96):
     img = lienzo(n, n)
     dibujar(ImageDraw.Draw(img), n)
@@ -244,31 +244,10 @@ B = (255, 255, 255, 255)
 T = (0, 0, 0, 0)
 
 
-def ic_dinero(d, n):
-    # billete con moneda al centro
-    d.rounded_rectangle([6 * SS, 22 * SS, 90 * SS, 74 * SS], radius=8 * SS, fill=B)
-    d.rounded_rectangle([14 * SS, 30 * SS, 82 * SS, 66 * SS], radius=4 * SS, fill=T)
-    elipse(d, 48, 48, 13, 13, B)
-    elipse(d, 24, 48, 4, 4, B)
-    elipse(d, 72, 48, 4, 4, B)
 
 
-def ic_alumnos(d, n):
-    # birrete
-    d.polygon([(48 * SS, 14 * SS), (90 * SS, 32 * SS), (48 * SS, 50 * SS), (6 * SS, 32 * SS)], fill=B)
-    d.rectangle([26 * SS, 38 * SS, 70 * SS, 60 * SS], fill=B)
-    elipse(d, 48, 60, 22, 9, B)
-    d.line([(84 * SS, 34 * SS), (84 * SS, 66 * SS)], fill=B, width=4 * SS)
-    elipse(d, 84, 70, 5, 6, B)
 
 
-def ic_reputacion(d, n):
-    pts = []
-    for i in range(10):
-        r = 44 if i % 2 == 0 else 19
-        a = -math.pi / 2 + i * math.pi / 5
-        pts.append(((48 + r * math.cos(a)) * SS, (51 + r * math.sin(a)) * SS))
-    d.polygon(pts, fill=B)
 
 
 def ic_reloj(d, n):
@@ -278,48 +257,22 @@ def ic_reloj(d, n):
     d.line([(48 * SS, 48 * SS), (66 * SS, 58 * SS)], fill=B, width=7 * SS)
 
 
-def ic_menu(d, n):
-    for y in (24, 46, 68):
-        d.rounded_rectangle([16 * SS, (y - 5) * SS, 80 * SS, (y + 5) * SS], radius=5 * SS, fill=B)
 
 
 def ic_play(d, n):
     d.polygon([(30 * SS, 16 * SS), (80 * SS, 48 * SS), (30 * SS, 80 * SS)], fill=B)
 
 
-def ic_rapido(d, n):
-    d.polygon([(12 * SS, 20 * SS), (48 * SS, 48 * SS), (12 * SS, 76 * SS)], fill=B)
-    d.polygon([(48 * SS, 20 * SS), (84 * SS, 48 * SS), (48 * SS, 76 * SS)], fill=B)
 
 
-def ic_pausa(d, n):
-    d.rounded_rectangle([22 * SS, 18 * SS, 40 * SS, 78 * SS], radius=4 * SS, fill=B)
-    d.rounded_rectangle([56 * SS, 18 * SS, 74 * SS, 78 * SS], radius=4 * SS, fill=B)
 
 
-def ic_centrar(d, n):
-    # casita / campus
-    d.polygon([(48 * SS, 10 * SS), (88 * SS, 44 * SS), (8 * SS, 44 * SS)], fill=B)
-    d.rectangle([18 * SS, 42 * SS, 78 * SS, 84 * SS], fill=B)
-    d.rectangle([40 * SS, 56 * SS, 56 * SS, 84 * SS], fill=T)
 
 
-def ic_zoom_mas(d, n):
-    d.rounded_rectangle([42 * SS, 14 * SS, 54 * SS, 82 * SS], radius=5 * SS, fill=B)
-    d.rounded_rectangle([14 * SS, 42 * SS, 82 * SS, 54 * SS], radius=5 * SS, fill=B)
 
 
-def ic_zoom_menos(d, n):
-    d.rounded_rectangle([14 * SS, 42 * SS, 82 * SS, 54 * SS], radius=5 * SS, fill=B)
 
 
-def ic_rival(d, n):
-    # escudo
-    d.polygon(
-        [(48 * SS, 8 * SS), (84 * SS, 20 * SS), (80 * SS, 56 * SS), (48 * SS, 88 * SS), (16 * SS, 56 * SS), (12 * SS, 20 * SS)],
-        fill=B,
-    )
-    d.polygon([(48 * SS, 20 * SS), (72 * SS, 28 * SS), (69 * SS, 54 * SS), (48 * SS, 76 * SS)], fill=T)
 
 
 def ic_sol(d, n):
@@ -404,10 +357,6 @@ if __name__ == "__main__":
     andamio()
     halo()
     for nombre, fn in [
-        ("ic_sol", ic_sol), ("ic_luna", ic_luna),
-        ("ic_dinero", ic_dinero), ("ic_alumnos", ic_alumnos), ("ic_reputacion", ic_reputacion),
-        ("ic_reloj", ic_reloj), ("ic_menu", ic_menu), ("ic_play", ic_play), ("ic_rapido", ic_rapido),
-        ("ic_pausa", ic_pausa), ("ic_centrar", ic_centrar), ("ic_zoom_mas", ic_zoom_mas),
-        ("ic_zoom_menos", ic_zoom_menos), ("ic_rival", ic_rival),
+        ("ic_sol", ic_sol), ("ic_luna", ic_luna), ("ic_reloj", ic_reloj), ("ic_play", ic_play),
     ]:
         icono(nombre, fn)

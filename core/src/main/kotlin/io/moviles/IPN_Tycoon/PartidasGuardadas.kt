@@ -29,14 +29,36 @@ class PartidasGuardadas(game: Main) : BaseScreen(game) {
         }
     }
 
+    private val buttonTexture: Texture by lazy {
+        val pixmap = Pixmap(12, 12, Pixmap.Format.RGBA8888)
+        pixmap.setColor(Color.valueOf("3e3e54")); pixmap.fillRectangle(0, 0, 12, 12)
+        pixmap.setColor(Color.valueOf("8cbd5c")); pixmap.fillRectangle(1, 1, 10, 10)
+        pixmap.setColor(Color.valueOf("c8e6a1")); pixmap.fillRectangle(1, 1, 10, 2)
+        pixmap.setColor(Color.valueOf("5b8c3f")); pixmap.fillRectangle(1, 9, 10, 2)
+        Texture(pixmap).apply { setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest) }
+    }
 
     private var saveSlot1: GameSaveData? = null
     private var saveSlot2: GameSaveData? = null
     private var saveSlot3: GameSaveData? = null
 
-    /** Fredoka One con contorno oscuro (misma letra que ventanas y HUD). */
-    private fun generateFont(size: Int): BitmapFont =
-        EstiloUI.nuevaFuente(size + 2, contorno = true)
+    private fun generateFont(size: Int): BitmapFont {
+        val fontFile = "font.ttf".toInternalFile()
+        return if (fontFile.exists()) {
+            val generator = FreeTypeFontGenerator(fontFile)
+            val param = FreeTypeFontGenerator.FreeTypeFontParameter().apply {
+                this.size   = size
+                color       = Color.WHITE
+                borderWidth = 1.5f
+                borderColor = Color.valueOf("3e3e54")
+                minFilter   = Texture.TextureFilter.Nearest
+                magFilter   = Texture.TextureFilter.Nearest
+            }
+            val font = generator.generateFont(param)
+            generator.dispose()
+            font
+        } else BitmapFont().apply { data.setScale(size / 15f) }
+    }
 
     override fun show() {
         super.show()
@@ -57,11 +79,29 @@ class PartidasGuardadas(game: Main) : BaseScreen(game) {
     private fun buildUI() {
         stage.clear()
 
-        val btnStyle    = EstiloUI.boton(titleFont!!, EstiloUI.Variante.VERDE)
-        val borrarStyle = EstiloUI.boton(infoFont!!, EstiloUI.Variante.NARANJA)
+        val drawable = NinePatchDrawable(NinePatch(buttonTexture, 4, 4, 4, 4))
+
+        val btnStyle = TextButtonStyle().apply {
+            font = titleFont
+            up   = drawable
+            over = drawable.tint(Color.valueOf("d1e8b2"))
+            down = drawable.tint(Color.valueOf("a0a0a0"))
+        }
+
+        val borrarStyle = TextButtonStyle().apply {
+            font = infoFont
+            up   = drawable.tint(Color.valueOf("cc4444"))
+            over = drawable.tint(Color.valueOf("ee6666"))
+            down = drawable.tint(Color.valueOf("aa2222"))
+        }
 
         val volverFont = generateFont(18) // Revertido a 18
-        val volverStyle = EstiloUI.boton(volverFont, EstiloUI.Variante.NARANJA)
+        val volverStyle = TextButtonStyle().apply {
+            font = volverFont
+            up   = drawable
+            over = drawable.tint(Color.valueOf("d1e8b2"))
+            down = drawable.tint(Color.valueOf("a0a0a0"))
+        }
 
         val infoStyle = Label.LabelStyle(infoFont, Color.WHITE)
 
@@ -195,6 +235,7 @@ class PartidasGuardadas(game: Main) : BaseScreen(game) {
     override fun dispose() {
         super.dispose()
         backgroundTexture.dispose()
+        buttonTexture.dispose()
         titleFont?.dispose()
         infoFont?.dispose()
     }

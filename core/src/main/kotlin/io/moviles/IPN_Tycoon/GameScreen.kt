@@ -26,6 +26,7 @@ import com.badlogic.gdx.scenes.scene2d.InputListener
 import com.badlogic.gdx.scenes.scene2d.ui.Image
 import com.badlogic.gdx.scenes.scene2d.ui.Label
 import com.badlogic.gdx.scenes.scene2d.ui.Table
+import com.badlogic.gdx.scenes.scene2d.ui.TextButton
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener
 import com.badlogic.gdx.utils.Align
 import com.badlogic.gdx.utils.Scaling
@@ -49,6 +50,7 @@ import io.moviles.IPN_Tycoon.rival.MercadoAlumnos
 import io.moviles.IPN_Tycoon.rival.RivalAccion
 import io.moviles.IPN_Tycoon.rival.RivalAgent
 import io.moviles.IPN_Tycoon.rival.RivalState
+import ktx.actors.onChange
 import ktx.app.clearScreen
 import ktx.assets.toInternalFile
 import ktx.scene2d.*
@@ -127,8 +129,6 @@ class GameScreen(game: Main) : BaseScreen(game) {
     }
     private var initialZoom = 5f
     private val targetCameraPos = Vector3(-436f, 1360f, 0f)
-    /** Centro de los edificios del mapa; destino del botón "centrar campus". */
-    private val centroCampus = Vector3(-436f, 1360f, 0f)
 
     // ── OPTIMIZACIÓN: Screen-space rect para culling 2D barato ────────
     // Reusable para no generar GC cada frame
@@ -205,7 +205,7 @@ class GameScreen(game: Main) : BaseScreen(game) {
         }
     }
 
-    // ── Estilo visual tycoon: paneles, íconos y decoración del campus ──
+    // ── Ambientación del campus: paneles, lotes, obras y luz del día ──
     private val estilo = EstiloVisual()
     private val ambientacion = AmbientacionCampus()
     private var ambientacionGenerada = false
@@ -219,6 +219,11 @@ class GameScreen(game: Main) : BaseScreen(game) {
     }
     private val loteTexture: Texture by lazy { texturaDeco("lote") }
     private val letreroTexture: Texture by lazy { texturaDeco("letrero_venta") }
+
+    private fun texturaDeco(nombre: String): Texture =
+        Texture("Mapa/Ambientacion/$nombre.png".toInternalFile(), true).apply {
+            setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear)
+        }
 
     // ── Construcción animada y ciclo de día y noche ──
     private val construcciones = ConstruccionAnimada()
@@ -236,11 +241,6 @@ class GameScreen(game: Main) : BaseScreen(game) {
             .apply { scale(4f, 4f) }
     }
 
-    private fun texturaDeco(nombre: String): Texture =
-        Texture("Mapa/Ambientacion/$nombre.png".toInternalFile(), true).apply {
-            setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear)
-        }
-
     // ── Diálogo ───────────────────────────────────────────────────────
     private var dialogoActor: DialogoActor? = null
     private var currentInfoWindow: BuildingInfoWindow? = null
@@ -251,25 +251,24 @@ class GameScreen(game: Main) : BaseScreen(game) {
     }
     private var backgroundImage: Image? = null
 
+    // ── Icono Menú ────────────────────────────────────────────────────
+    private val menuIconTexture: Texture by lazy {
+        Texture("menuicon.png".toInternalFile()).apply {
+            setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
+        }
+    }
+
     // ── HUD ───────────────────────────────────────────────────────────
     private var moneyLabel:         Label? = null
     private var alumnosLabel:       Label? = null
     private var reputationLabel:    Label? = null
     private var cycleTimerLabel:    Label? = null
-    private var cycleStateLabel:    Label? = null
     private var cycleProgressFill:  Image? = null
-    private var speedIcon:          Image? = null
-    private var speedLabel:         Label? = null
-    private var rivalPanel:         Table? = null
-    private val cycleBarMaxWidth:   Float = 96f
+    private var speedButton:        TextButton? = null
+    private val cycleBarMaxWidth:   Float = 110f
     private var lastMoney:          Long = -1
     private var lastStudents:       Int = -1
     private var lastReputation:     Int = -1
-    private var lastSegundos:       Int = -1
-    private var lastCiclo:          Int = -1
-    private var lastPausado:        Boolean? = null
-    private var lastFase:           CicloDiaNoche.Fase? = null
-    private var faseIcon:           Image? = null
     private var toastLine1:         Label? = null
     private var toastLine2:         Label? = null
     private var toastTable:         Table? = null
@@ -283,6 +282,11 @@ class GameScreen(game: Main) : BaseScreen(game) {
     private var rivalToastLabel:  Label? = null
     private var rivalToastTable:  Table? = null
     private val rivalTexCache     = HashMap<String, Pair<Int, Texture?>>()
+
+    // ── Indicador de la hora del día (fuera del HUD original) ──
+    private var faseLabel: Label? = null
+    private var faseIcon:  Image? = null
+    private var lastFase:  CicloDiaNoche.Fase? = null
 
     // ── Estado ────────────────────────────────────────────────────────
     var modoCarga: Boolean = false
@@ -515,12 +519,9 @@ class GameScreen(game: Main) : BaseScreen(game) {
         lastReputation = -1
         lastCuota      = -1
         lastRivalActivo = null
-        lastSegundos   = -1
-        lastCiclo      = -1
-        lastPausado    = null
+        cycleTimer     = 0f
         lastFase       = null
         construcciones.limpiar()
-        cycleTimer     = 0f
         cycleTimeController.reiniciar()
         hudDirty       = true
 
@@ -615,6 +616,7 @@ class GameScreen(game: Main) : BaseScreen(game) {
 
         prepararRenderEntries()
         setupHUD()
+        agregarIndicadorDia()
     }
 
     /**
@@ -706,13 +708,6 @@ class GameScreen(game: Main) : BaseScreen(game) {
 
         // De atrás hacia adelante: así se intercalan bien con los árboles al pintar.
         renderEntries.sortByDescending { it.bWorldY }
-        if (renderEntries.isNotEmpty()) {
-            centroCampus.set(
-                renderEntries.map { it.bWorldX }.average().toFloat(),
-                renderEntries.map { it.bWorldY }.average().toFloat(),
-                0f
-            )
-        }
         generarAmbientacion()
 
         // Precalcular acumuladores para el HUD
@@ -759,10 +754,11 @@ class GameScreen(game: Main) : BaseScreen(game) {
         val font          = skin.getFont("default-font")
         val goldStyle     = Label.LabelStyle(font, Color.GOLD)
         val cyanStyle     = Label.LabelStyle(font, Color.CYAN)
-        val toastBg       = estilo.panel(EstiloVisual.PANEL, EstiloVisual.PANEL_BORDE, radio = 12)
+        val whiteDrawable = skin.newDrawable("white", Color(0f, 0f, 0f, 0.45f))
+        val toastBg       = skin.newDrawable("white", Color(0f, 0f, 0f, 0.72f))
 
-        moneyLabel   = Label(formatMoney(GameState.dinero), goldStyle)
-        alumnosLabel = Label(formatAlumnos(GameState.alumnosTotales), cyanStyle)
+        moneyLabel   = Label(formatMoney(GameState.dinero), goldStyle).apply { setFontScale(1.1f) }
+        alumnosLabel = Label(formatAlumnos(GameState.alumnosTotales), cyanStyle).apply { setFontScale(1.1f) }
 
         toastLine1 = Label("", Label.LabelStyle(font, Color.GREEN))
         toastLine2 = Label("", Label.LabelStyle(font, Color.CYAN))
@@ -784,7 +780,7 @@ class GameScreen(game: Main) : BaseScreen(game) {
 
         eventTituloLabel = Label("", Label.LabelStyle(font, Color.WHITE))
         eventEfectoLabel = Label("", Label.LabelStyle(font, Color.WHITE))
-        val eventBg = estilo.panel(Color(0.20f, 0.10f, 0.38f, 0.90f), EstiloVisual.MORADO, radio = 12)
+        val eventBg = skin.newDrawable("white", Color(0.1f, 0.05f, 0.2f, 0.85f))
         eventTable = Table().apply {
             background = eventBg
             pad(10f, 18f, 10f, 18f)
@@ -799,7 +795,7 @@ class GameScreen(game: Main) : BaseScreen(game) {
 
         rivalToastLabel = Label("", Label.LabelStyle(font, Color.SALMON))
         rivalToastTable = Table().apply {
-            background = estilo.panel(Color(0.32f, 0.08f, 0.10f, 0.90f), EstiloVisual.SALMON, radio = 12)
+            background = skin.newDrawable("white", Color(0.25f, 0.05f, 0.05f, 0.85f))
             pad(8f, 16f, 8f, 16f)
             add(rivalToastLabel)
             pack()
@@ -808,160 +804,84 @@ class GameScreen(game: Main) : BaseScreen(game) {
         }
         stage.addActor(rivalToastTable)
 
-        // Tamaños propios de Fredoka (setFontScale pisaría la escala de la fuente).
-        val blanco = Label.LabelStyle(EstiloUI.fuente(18), Color.WHITE)
-        moneyLabel?.style = blanco
-        alumnosLabel?.style = blanco
-        reputationLabel = Label("0%", blanco)
-        rivalShareLabel = Label("", Label.LabelStyle(EstiloUI.fuente(16), Color.WHITE))
-
-        // ── Columna izquierda: recursos + reloj del ciclo escolar ──
-        val rival = pastilla("ic_rival", EstiloVisual.SALMON, rivalShareLabel!!, 0f)
-        rivalPanel = rival
-        val recursos = Table().apply {
-            defaults().left().padBottom(6f)
-            add(Table().apply {
-                add(pastilla("ic_dinero", EstiloVisual.VERDE_DINERO, moneyLabel!!, 112f)).padRight(6f)
-                add(pastilla("ic_reputacion", EstiloVisual.ORO, reputationLabel!!, 72f))
-            }).row()
-            add(Table().apply {
-                add(pastilla("ic_alumnos", EstiloVisual.AZUL_ALUMNOS, alumnosLabel!!, 112f)).padRight(6f)
-                add(rival)
-            }).row()
-            add(panelReloj(skin, font)).padTop(2f).row()
-        }
-
-        // ── Columna derecha: menú y velocidad ──
-        val botonMenu = botonIcono("ic_menu", 28f) {
-            PauseMenuWindow(game) {
-                // Antes de modoCarga = false: hide() ya no guardaría.
-                autoGuardado.guardarAhora()
-                modoCarga = false
-                game.setScreen<SeleccionPartida>()
-            }.also { EstiloUI.adaptarBotones(it) }.show(stage)
-        }
-        speedIcon = Image(estilo.icono("ic_play")).apply { color = EstiloVisual.MORADO; setScaling(Scaling.fit) }
-        speedLabel = Label("1x", Label.LabelStyle(EstiloUI.fuente(12), EstiloVisual.TEXTO_OSCURO))
-        val botonVelocidad = Table().apply {
-            background = estilo.boton(EstiloVisual.BOTON_CLARO, EstiloVisual.BOTON_BORDE)
-            touchable = com.badlogic.gdx.scenes.scene2d.Touchable.enabled
-            add(speedIcon).size(22f).padTop(2f).row()
-            add(speedLabel).padTop(-2f)
-            addListener(object : ClickListener() {
-                override fun clicked(event: InputEvent?, x: Float, y: Float) {
-                    actualizarBotonVelocidad(cycleTimeController.alternarVelocidad())
-                }
-            })
-        }
-        actualizarBotonVelocidad(cycleTimeController.velocidadActual)
-        // Centrar campus y zoom van en la misma columna: las esquinas de abajo
-        // quedan libres para barras o botones de otros módulos.
-        val botonCentrar = botonIcono("ic_centrar", 28f, EstiloVisual.BOTON_NARANJA,
-            EstiloVisual.BOTON_NARANJA_BORDE, Color.WHITE) {
-            targetCameraPos.set(centroCampus)
-            camera.zoom = 6f; initialZoom = 6f
-        }
-        val derecha = Table().apply {
-            defaults().size(50f).padBottom(6f)
-            add(botonMenu).row()
-            add(botonVelocidad).padBottom(14f).row()
-            add(botonCentrar).row()
-            add(botonIcono("ic_zoom_mas", 22f) { aplicarZoom(0.8f) }).size(44f).row()
-            add(botonIcono("ic_zoom_menos", 22f) { aplicarZoom(1.25f) }).size(44f).row()
-        }
-
         val hudTable = Table().apply {
             setFillParent(true)
-            pad(10f)
-            add(recursos).top().left().expand()
-            add(derecha).top().right()
+            top()
+            add(Table().apply {
+                background = whiteDrawable
+                pad(8f)
+                add(Label("$ ", goldStyle))
+                add(moneyLabel).padRight(16f)
+                add(Label("Alumnos: ", cyanStyle))
+                add(alumnosLabel).padRight(16f)
+                add(Label("Reputación: ", goldStyle)).padRight(4f)
+                reputationLabel = Label("0%", goldStyle).apply { setFontScale(1.1f) }
+                add(reputationLabel).padRight(18f)
+                rivalShareLabel = Label("", Label.LabelStyle(font, Color.SALMON)).apply { setFontScale(1.1f) }
+                add(rivalShareLabel).padRight(18f)
+
+                // ── Barra de progreso del ciclo escolar + Control de velocidad ──
+                val cycleInfoTable = Table().apply {
+                    cycleTimerLabel = Label("Ciclo: 30s", Label.LabelStyle(font, Color.LIGHT_GRAY)).apply {
+                        setFontScale(0.9f)
+                    }
+                    add(cycleTimerLabel).left().padBottom(3f).row()
+
+                    val barTrack = Table().apply {
+                        background = skin.newDrawable("white", Color(0.18f, 0.18f, 0.24f, 0.95f))
+                        val barGroup = com.badlogic.gdx.scenes.scene2d.Group().apply {
+                            setSize(cycleBarMaxWidth, 8f)
+                        }
+                        val fillImg = Image(skin.newDrawable("white", Color.WHITE)).apply {
+                            color = Color.CYAN
+                            setBounds(0f, 0f, 0f, 8f)
+                        }
+                        cycleProgressFill = fillImg
+                        barGroup.addActor(fillImg)
+                        add(barGroup).width(cycleBarMaxWidth).height(8f)
+                    }
+                    add(barTrack).width(cycleBarMaxWidth).height(8f).left()
+                }
+                add(cycleInfoTable).padRight(10f)
+
+                val btnSpeed = TextButton("1x", skin).apply {
+                    color = Color.GREEN
+                    onChange {
+                        val nuevaVel = cycleTimeController.alternarVelocidad()
+                        setText(nuevaVel.etiqueta)
+                        color = when (nuevaVel) {
+                            VelocidadCiclo.NORMAL -> Color.GREEN
+                            VelocidadCiclo.RAPIDO -> Color.CYAN
+                            VelocidadCiclo.PAUSA  -> Color.ORANGE
+                        }
+                    }
+                }
+                speedButton = btnSpeed
+                add(btnSpeed).width(68f).height(34f)
+            }).left().expandX().pad(10f)
+
+            add(scene2d.image(menuIconTexture) {
+                setScaling(Scaling.fit)
+                setAlign(Align.center)
+                addListener(object : ClickListener() {
+                    override fun clicked(event: InputEvent?, x: Float, y: Float) {
+                        PauseMenuWindow(game) {
+                            // Antes de modoCarga = false: hide() ya no guardaría.
+                            autoGuardado.guardarAhora()
+                            modoCarga = false
+                            game.setScreen<SeleccionPartida>()
+                        }.show(stage)
+                    }
+                })
+            }).right().pad(10f).size(80f)
         }
         stage.addActor(hudTable)
-    }
-
-    /** Píldora oscura con ícono de color y valor, como las barras de recursos de los tycoon. */
-    private fun pastilla(icono: String, tinte: Color, valor: Label, anchoMin: Float): Table = Table().apply {
-        background = estilo.panel(EstiloVisual.PANEL, EstiloVisual.PANEL_BORDE, radio = 12)
-        pad(4f, 6f, 4f, 10f)
-        add(Image(estilo.icono(icono)).apply { color = tinte; setScaling(Scaling.fit) }).size(22f).padRight(6f)
-        add(valor).left().minWidth((anchoMin - 44f).coerceAtLeast(0f))
-    }
-
-    /** Reloj del ciclo: tarjeta clara con tiempo y barra, y etiqueta morada debajo. */
-    private fun panelReloj(skin: com.badlogic.gdx.scenes.scene2d.ui.Skin, font: BitmapFont): Table {
-        cycleTimerLabel = Label("Ciclo #1", Label.LabelStyle(EstiloUI.fuente(15), EstiloVisual.TEXTO_OSCURO))
-        cycleStateLabel = Label("Ciclo escolar", Label.LabelStyle(EstiloUI.fuente(12), Color.WHITE))
-
-        val barra = com.badlogic.gdx.scenes.scene2d.Group().apply { setSize(cycleBarMaxWidth, 7f) }
-        barra.addActor(Image(estilo.panel(Color(0.84f, 0.83f, 0.90f, 1f), radio = 3)).apply {
-            setBounds(0f, 0f, cycleBarMaxWidth, 7f)
-        })
-        cycleProgressFill = Image(estilo.panel(Color.WHITE, radio = 3)).apply {
-            color = EstiloVisual.MORADO
-            setBounds(0f, 0f, 0f, 7f)
-        }
-        barra.addActor(cycleProgressFill)
-
-        val tarjeta = Table().apply {
-            background = estilo.boton(EstiloVisual.BOTON_CLARO, EstiloVisual.BOTON_BORDE, radio = 10)
-            pad(4f, 8f, 7f, 10f)
-            add(Image(estilo.icono("ic_reloj")).apply { color = EstiloVisual.MORADO; setScaling(Scaling.fit) })
-                .size(22f).padRight(6f)
-            add(Table().apply {
-                add(cycleTimerLabel).left().row()
-                add(barra).size(cycleBarMaxWidth, 7f).left().padTop(2f)
-            })
-        }
-        val etiqueta = Table().apply {
-            background = estilo.panel(EstiloVisual.MORADO, EstiloVisual.MORADO_OSC, radio = 6)
-            pad(1f, 8f, 2f, 8f)
-            faseIcon = Image(estilo.icono("ic_sol")).apply { color = EstiloVisual.ORO; setScaling(Scaling.fit) }
-            add(faseIcon).size(12f).padRight(4f)
-            add(cycleStateLabel)
-        }
-        return Table().apply {
-            add(tarjeta).left().row()
-            add(etiqueta).left().padTop(-3f)
-        }
-    }
-
-    /** Botón cuadrado con relieve y un ícono centrado. */
-    private fun botonIcono(
-        icono: String,
-        tamIcono: Float,
-        fondo: Color = EstiloVisual.BOTON_CLARO,
-        borde: Color = EstiloVisual.BOTON_BORDE,
-        tinte: Color = EstiloVisual.MORADO,
-        alTocar: () -> Unit
-    ): Table = Table().apply {
-        background = estilo.boton(fondo, borde)
-        touchable = com.badlogic.gdx.scenes.scene2d.Touchable.enabled
-        add(Image(estilo.icono(icono)).apply { color = tinte; setScaling(Scaling.fit) }).size(tamIcono).padBottom(3f)
-        addListener(object : ClickListener() {
-            override fun clicked(event: InputEvent?, x: Float, y: Float) = alTocar()
-        })
-    }
-
-    private fun actualizarBotonVelocidad(vel: VelocidadCiclo) {
-        val (icono, tinte) = when (vel) {
-            VelocidadCiclo.NORMAL -> "ic_play" to EstiloVisual.MORADO
-            VelocidadCiclo.RAPIDO -> "ic_rapido" to Color(0.10f, 0.62f, 0.85f, 1f)
-            VelocidadCiclo.PAUSA  -> "ic_pausa" to Color(0.92f, 0.45f, 0.10f, 1f)
-        }
-        speedIcon?.drawable = com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable(estilo.icono(icono))
-        speedIcon?.color = tinte
-        speedLabel?.setText(vel.etiqueta)
-    }
-
-    private fun aplicarZoom(factor: Float) {
-        camera.zoom = (camera.zoom * factor).coerceIn(1f, maxZoom)
-        initialZoom = camera.zoom
     }
 
     // ── Render ────────────────────────────────────────────────────────
     override fun render(delta: Float) {
         if (modoCarga) {
-            // Fuera de los tiles se ve césped, no un vacío negro.
+            // Fuera de los tiles se ve césped (con la luz de la hora), no un vacío negro.
             cicloDia.actualizar(GameState.ciclosJugados, cycleTimeController.progreso())
             val c = EstiloVisual.CESPED
             val t = cicloDia.tinte
@@ -975,6 +895,7 @@ class GameScreen(game: Main) : BaseScreen(game) {
             renderizarMundo(delta)
             actualizarCicloDeJuego(delta)
             actualizarIndicadoresHUD()
+            actualizarIndicadorDia()
         }
 
         stage.act(delta)
@@ -1240,6 +1161,35 @@ class GameScreen(game: Main) : BaseScreen(game) {
         }
     }
 
+    /** Píldora con sol o luna y la fase del día, debajo de la barra del HUD. */
+    private fun agregarIndicadorDia() {
+        val font = EstiloUI.fuente(13)
+        faseIcon = Image(estilo.icono("ic_sol")).apply { setScaling(Scaling.fit) }
+        faseLabel = Label("", Label.LabelStyle(font, Color.WHITE))
+        val pildora = Table().apply {
+            background = estilo.panel(EstiloVisual.MORADO, EstiloVisual.MORADO_OSC, radio = 8)
+            pad(2f, 8f, 3f, 10f)
+            add(faseIcon).size(14f).padRight(5f)
+            add(faseLabel)
+        }
+        stage.addActor(Table().apply {
+            setFillParent(true)
+            top().left()
+            add(pildora).padTop(72f).padLeft(12f)
+        })
+        lastFase = null
+    }
+
+    private fun actualizarIndicadorDia() {
+        val fase = cicloDia.fase
+        if (fase == lastFase) return
+        lastFase = fase
+        faseLabel?.setText(fase.nombre)
+        faseIcon?.drawable = com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable(
+            estilo.icono(if (fase.deNoche) "ic_luna" else "ic_sol"))
+        faseIcon?.color = if (fase.deNoche) Color(0.80f, 0.86f, 1f, 1f) else EstiloVisual.ORO
+    }
+
     /**
      * true con una ventana que detiene el juego abierta: una decisión sin responder,
      * el menú de pausa (y lo que se abre desde él) o el fin de partida.
@@ -1291,7 +1241,6 @@ class GameScreen(game: Main) : BaseScreen(game) {
             lastCuota = -1
             hudDirty  = true
             if (!rivalActivo) rivalShareLabel?.setText("")
-            rivalPanel?.isVisible = rivalActivo
         }
 
         if (hudDirty) recalcularHUDCache()
@@ -1326,25 +1275,19 @@ class GameScreen(game: Main) : BaseScreen(game) {
             }
         }
 
-        // Actualizar reloj y barra del ciclo escolar en tiempo real (solo si cambian)
+        // Actualizar barra y etiqueta del ciclo escolar en tiempo real
         val segRestantes = cycleTimeController.segundosRestantes()
         val numCiclo = GameState.ciclosJugados + 1
-        val pausado = cycleTimeController.estaPausado
-        val fase = cicloDia.fase
-        if (segRestantes != lastSegundos || numCiclo != lastCiclo || pausado != lastPausado || fase != lastFase) {
-            lastSegundos = segRestantes; lastCiclo = numCiclo; lastPausado = pausado; lastFase = fase
-            faseIcon?.drawable = com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable(
-                estilo.icono(if (fase.deNoche) "ic_luna" else "ic_sol"))
-            faseIcon?.color = if (fase.deNoche) Color(0.80f, 0.86f, 1f, 1f) else EstiloVisual.ORO
-            cycleTimerLabel?.setText("Ciclo #$numCiclo   0:${segRestantes.toString().padStart(2, '0')}")
-            cycleStateLabel?.setText(if (pausado) "En pausa" else fase.nombre)
-        }
+        cycleTimerLabel?.setText(
+            if (cycleTimeController.estaPausado) "Ciclo #$numCiclo (PAUSA)"
+            else "Ciclo #$numCiclo (${segRestantes}s)"
+        )
         cycleProgressFill?.let { fill ->
             fill.width = cycleBarMaxWidth * cycleTimeController.progreso()
             fill.color = when (cycleTimeController.velocidadActual) {
-                VelocidadCiclo.PAUSA  -> Color(0.92f, 0.45f, 0.10f, 1f)
-                VelocidadCiclo.RAPIDO -> Color(0.10f, 0.62f, 0.85f, 1f)
-                VelocidadCiclo.NORMAL -> EstiloVisual.MORADO
+                VelocidadCiclo.PAUSA  -> Color.ORANGE
+                VelocidadCiclo.RAPIDO -> Color.GOLD
+                VelocidadCiclo.NORMAL -> Color.CYAN
             }
         }
     }
@@ -1374,6 +1317,7 @@ class GameScreen(game: Main) : BaseScreen(game) {
     override fun dispose() {
         super.dispose()
         backgroundTexture.dispose()
+        menuIconTexture.dispose()
         highlightTexture.dispose()
         bubbleTexture.dispose()
         worldFont.dispose()
@@ -1383,6 +1327,7 @@ class GameScreen(game: Main) : BaseScreen(game) {
         haloTexture.dispose()
         ambientacion.dispose()
         estilo.dispose()
+        EstiloUI.dispose()
         buildingTextureCache.values.forEach { it?.dispose() }
         buildingTextureCache.clear()
         map?.dispose()

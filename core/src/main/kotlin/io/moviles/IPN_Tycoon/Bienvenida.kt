@@ -26,18 +26,58 @@ class Bienvenida(game: Main) : BaseScreen(game) {
         } else null
     }
 
+    private val pixelTexture: Texture by lazy {
+        val pixmap = Pixmap(12, 12, Pixmap.Format.RGBA8888)
+        pixmap.blending = Pixmap.Blending.None
+
+        pixmap.setColor(Color.valueOf("3e3e54"))
+        pixmap.fillRectangle(2, 0, 8, 12)
+        pixmap.fillRectangle(0, 2, 12, 8)
+        pixmap.fillRectangle(1, 1, 10, 10)
+        pixmap.setColor(Color.valueOf("8cbd5c"))
+        pixmap.fillRectangle(1, 1, 10, 10)
+        pixmap.setColor(Color.valueOf("5b8c3f"))
+        pixmap.fillRectangle(1, 6, 10, 5)
+        pixmap.setColor(Color.valueOf("c8e6a1"))
+        pixmap.fillRectangle(2, 1, 8, 1)
+
+        Texture(pixmap).apply { setFilter(TextureFilter.Nearest, TextureFilter.Nearest) }
+    }
 
     // --- FONT GENERATION ---
-    /** Fredoka One con contorno oscuro (misma letra que ventanas y HUD). */
-    private fun generatePixelFont(): BitmapFont =
-        EstiloUI.nuevaFuente(34, contorno = true)
+    private fun generatePixelFont(): BitmapFont {
+        val fontFile = "font.ttf".toInternalFile()
+        return if (fontFile.exists()) {
+            val generator = FreeTypeFontGenerator(fontFile)
+            val parameter = FreeTypeFontGenerator.FreeTypeFontParameter().apply {
+                size = 40
+                color = Color.WHITE
+                shadowColor = Color.valueOf("3e3e54")
+                shadowOffsetX = 3
+                shadowOffsetY = 3
+                minFilter = TextureFilter.Nearest
+                magFilter = TextureFilter.Nearest
+            }
+            val font = generator.generateFont(parameter)
+            generator.dispose()
+            font
+        } else {
+            BitmapFont().apply { data.setScale(2f) }
+        }
+    }
 
     override fun show() {
         super.show()
         pixelFont = generatePixelFont()
 
         // --- STYLES ---
-        val pixelButtonStyle = EstiloUI.boton(pixelFont!!, EstiloUI.Variante.VERDE)
+        val pixelDrawable = NinePatchDrawable(NinePatch(pixelTexture, 5, 5, 5, 5))
+        val pixelButtonStyle = TextButtonStyle().apply {
+            font = pixelFont
+            up = pixelDrawable
+            over = pixelDrawable.tint(Color.valueOf("d1e8b2"))
+            down = pixelDrawable.tint(Color.valueOf("a0a0a0"))
+        }
 
         // --- UI LAYOUT ---
         stage.actors {
@@ -68,6 +108,7 @@ class Bienvenida(game: Main) : BaseScreen(game) {
 
     override fun dispose() {
         super.dispose()
+        pixelTexture.dispose()
         backgroundTexture?.dispose()
         pixelFont?.dispose()
     }

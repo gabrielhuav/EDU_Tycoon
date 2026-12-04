@@ -25,19 +25,51 @@ class SeleccionPartida(game: Main) : BaseScreen(game) {
         }
     }
 
+    private val buttonTexture: Texture by lazy {
+        val pixmap = Pixmap(12, 12, Pixmap.Format.RGBA8888)
+        pixmap.setColor(Color.valueOf("3e3e54"))
+        pixmap.fillRectangle(0, 0, 12, 12)
+        pixmap.setColor(Color.valueOf("8cbd5c"))
+        pixmap.fillRectangle(1, 1, 10, 10)
+        pixmap.setColor(Color.valueOf("c8e6a1"))
+        pixmap.fillRectangle(1, 1, 10, 2)
+        pixmap.setColor(Color.valueOf("5b8c3f"))
+        pixmap.fillRectangle(1, 9, 10, 2)
+        Texture(pixmap).apply { setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest) }
+    }
 
-    /** Fredoka One con contorno oscuro (misma letra que ventanas y HUD). */
-    private fun generatePixelFont(size: Int): BitmapFont =
-        EstiloUI.nuevaFuente(size + 2, contorno = true)
+    private fun generatePixelFont(size: Int): BitmapFont {
+        val fontFile = "font.ttf".toInternalFile()
+        return if (fontFile.exists()) {
+            val generator = FreeTypeFontGenerator(fontFile)
+            val parameter = FreeTypeFontGenerator.FreeTypeFontParameter().apply {
+                this.size = size
+                color = Color.WHITE
+                borderWidth = 2f
+                borderColor = Color.valueOf("3e3e54")
+                minFilter = Texture.TextureFilter.Nearest
+                magFilter = Texture.TextureFilter.Nearest
+            }
+            val font = generator.generateFont(parameter)
+            generator.dispose()
+            font
+        } else {
+            BitmapFont().apply { data.setScale(size / 15f) }
+        }
+    }
 
     override fun show() {
         super.show()
         io.moviles.IPN_Tycoon.engine.AudioManager.iniciarMusicaAmbiental()
         pixelFont = generatePixelFont(24)
 
-        val font = pixelFont!!
-        val estiloNueva  = EstiloUI.boton(font, EstiloUI.Variante.VERDE)
-        val estiloCargar = EstiloUI.boton(font, EstiloUI.Variante.NARANJA)
+        val drawable = NinePatchDrawable(NinePatch(buttonTexture, 4, 4, 4, 4))
+        val customButtonStyle = TextButtonStyle().apply {
+            font = pixelFont
+            up   = drawable
+            over = drawable.tint(Color.valueOf("d1e8b2"))
+            down = drawable.tint(Color.valueOf("a0a0a0"))
+        }
 
         stage.actors {
             stack {
@@ -54,7 +86,7 @@ class SeleccionPartida(game: Main) : BaseScreen(game) {
 
                     table {
                         textButton("NUEVA PARTIDA") {
-                            style = estiloNueva
+                            style = customButtonStyle
                             onChange {
                                 GameState.reset(GameState.DINERO_INICIAL_REAL)
                                 io.moviles.IPN_Tycoon.rival.RivalState.reset()
@@ -69,7 +101,7 @@ class SeleccionPartida(game: Main) : BaseScreen(game) {
 
                         // ← ÚNICO CAMBIO: va a PartidasGuardadas en vez de GameScreen
                         textButton("CARGAR PARTIDA") {
-                            style = estiloCargar
+                            style = customButtonStyle
                             onChange {
                                 game.setScreen<PartidasGuardadas>()
                             }
@@ -88,6 +120,7 @@ class SeleccionPartida(game: Main) : BaseScreen(game) {
 
     override fun dispose() {
         super.dispose()
+        buttonTexture.dispose()
         backgroundTexture.dispose()
         pixelFont?.dispose()
     }
