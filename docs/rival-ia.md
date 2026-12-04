@@ -284,6 +284,6 @@ Se usó **Claude (Anthropic) mediante Claude Code**:
 
 - Jesús lo usó en la implementación de los perfiles de dificultad, el selector, el panel, el formato de guardado v2, las pruebas unitarias, el simulador de balance y la documentación.
 - Jesús también lo usó para automatizar con `adb` la toma de capturas y logs de sus casos CP-R9 a CP-R11.
-- Javier lo usó para compilar y correr las pruebas unitarias, ejecutar CP-R12 y CP-R14 en su celular físico (el agente instaló los APK, operó el juego, tomó capturas y logs con `adb`), redactar su ficha de evidencia y preparar el borrador de su revisión.
+- Javier lo usó para compilar y correr las pruebas unitarias, ejecutar CP-R12 a CP-R14 en su celular físico (el agente instaló los APK, operó el juego, tomó capturas y logs con `adb`), redactar su ficha de evidencia, publicar las capturas en el PR y preparar un borrador de revisión que no se publicó.
 
 Hecho por personas: el alcance y las decisiones (por ejemplo, «Sin rival» por defecto), la revisión del código y la aprobación final de este texto.
