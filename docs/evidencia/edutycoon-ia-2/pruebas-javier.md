@@ -1,4 +1,4 @@
-# Evidencia de QA — Javier (CP-R14)
+# Evidencia de QA — Javier (CP-R12, CP-R14)
 
 | Campo | Valor |
 |---|---|
@@ -6,8 +6,24 @@
 | APK probado | Base `64559f6` y, encima, `feature/20-rival-difficulty` en `b9263c0`, debug, instalado con `adb install -r` |
 | Fecha | 04/12/2026 |
 | Operación | Toques, instalación, capturas y log automatizados con `adb` a petición de Javier |
-| Log | `cp-r14-logcat.txt` (`adb logcat -s RIVAL GUARDADO AndroidRuntime:E` durante todo el caso; sin cierres) |
-| Capturas | Fuera del repositorio, nombradas `NN-cp-rXX-descripcion.png` (01–07) |
+| Logs | `cp-r14-logcat.txt` (todo el caso, sin cierres) y `cp-r12-logcat.txt` (hasta antes del segundo plano); `adb logcat -s RIVAL GUARDADO AndroidRuntime:E` |
+| Capturas | Fuera del repositorio, nombradas `NN-cp-rXX-descripcion.png` (01–11) |
+
+## CP-R12 — Guardar, salir y recargar con Fácil · ✅ Pasa
+
+1. Menú principal → Nueva partida → «Fácil» (08) → Comenzar y compra de la ESCOM.
+2. A 2x, el rival compra la Cafetería al terminar el ciclo 7. El log registra `Compra cafeteria por 150000 (dinero=150000)`.
+3. Panel antes de guardar (09): «Fácil», próxima decisión Ahorrar, dinero $150K, «Cafetería Nv 1» y
+   «Ciclo 7: Compró Cafetería por $150K».
+4. Guardado en el slot 2 (10) → Menú principal → Cargar partida → slot 2 (saldo propio $320K, ciclos 7).
+5. Panel tras recargar (11): «Fácil», $150K, «Cafetería Nv 1», cuota «Rival 14% \| Tú 86%», ciclo #8 y
+   «Sin acciones desde que se abrió la partida».
+6. `adb shell input keyevent KEYCODE_HOME` con el panel abierto y regreso a la app varios minutos después (más de 60 s).
+   El panel seguía en pantalla con «Fácil», $150K, «Cafetería Nv 1», saldo propio $320K y «Ciclo #8 (27s)»; el proceso
+   era el mismo (PID 17213), sin reinicio de la app.
+
+Alcance de la evidencia: `cp-r12-logcat.txt` termina antes del paso 6 y del regreso no se archivó captura; ese paso se
+comprobó en pantalla y por el PID.
 
 ## CP-R14 — Actualizar desde la versión base · ✅ Pasa
 
