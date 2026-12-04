@@ -1,6 +1,7 @@
 package io.moviles.IPN_Tycoon.android.database
 
 import com.badlogic.gdx.Gdx
+import io.moviles.IPN_Tycoon.DecoracionRepository
 import io.moviles.IPN_Tycoon.GameSaveData
 import io.moviles.IPN_Tycoon.GameSaveManager
 import io.moviles.IPN_Tycoon.GameState
@@ -98,8 +99,9 @@ class AndroidGameSaveManager(
         ciclosJugados  = GameState.ciclosJugados,
         alumnosTotales = MercadoAlumnos.alumnosJugador(),
         fechaGuardado  = System.currentTimeMillis(),
-        rivalJson      = RivalState.serializar(),
-        reputacionBonus = GameState.reputacionBonus
+        rivalJson       = RivalState.serializar(),
+        reputacionBonus = GameState.reputacionBonus,
+        decoracionesJson = DecoracionRepository.serializar()
     )
 
     private fun aplicarPartida(entity: EscuelaEntity) {
@@ -113,6 +115,9 @@ class AndroidGameSaveManager(
         GameState.reputacionBonus = entity.reputacionBonus
             .coerceIn(GameState.REPUTACION_BONUS_MIN, GameState.REPUTACION_BONUS_MAX)
         deserializarEdificios(entity.edificiosJson)
+        DecoracionRepository.deserializar(entity.decoracionesJson)
+        io.moviles.IPN_Tycoon.engine.CardenasDecoracionAdvisor.avisoAutomaticoMostrado =
+            DecoracionRepository.cantidadCompradas() > 0
         RivalState.deserializar(entity.rivalJson)
     }
 

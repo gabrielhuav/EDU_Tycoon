@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.0" orientation="isometric" renderorder="right-down" width="500" height="500" tilewidth="64" tileheight="32" infinite="0" nextlayerid="12" nextobjectid="79">
+<map version="1.10" tiledversion="1.12.0" orientation="isometric" renderorder="right-down" width="500" height="500" tilewidth="64" tileheight="32" infinite="0" nextlayerid="14" nextobjectid="95">
  <tileset firstgid="1" source="calles/calles.tsx"/>
  <tileset firstgid="101" source="Edificio1Mini.tsx"/>
  <tileset firstgid="102" name="palapas" tilewidth="2400" tileheight="1308" tilecount="1" columns="0">
@@ -181,5 +181,41 @@
   <object id="53" gid="107" x="8052" y="6668" width="4144" height="3456"/>
   <object id="57" gid="108" x="7380" y="12012" width="6112" height="5464"/>
   <object id="58" name="auditorio" gid="109" x="3856" y="15632" width="5312" height="4688"/>
+ </objectgroup>
+ <objectgroup id="12" name="Logica_Decoraciones" visible="0">
+  <object id="79" name="establo_burritos" x="3456" y="1088" width="1344" height="1344"/>
+  <object id="80" name="banderas_ipn" x="9120" y="1088" width="1344" height="1344"/>
+  <object id="81" name="jardin_guinda" x="5056" y="13920" width="1344" height="1344"/>
+  <object id="82" name="gimnasio_aire_libre" x="11776" y="6784" width="1344" height="1344"/>
+  <object id="83" name="estacionamiento_ipn" x="13600" y="896" width="1472" height="1472"/>
+  <object id="84" name="monumento_escudo_ipn" x="11648" y="1920" width="1344" height="1344"/>
+  <object id="85" name="cancha_futbol" x="13696" y="3776" width="1600" height="1600"/>
+  <object id="86" name="estatua_cardenas" x="7936" y="13184" width="1408" height="1408"/>
+ </objectgroup>
+ <objectgroup id="13" name="Puntos_Decoraciones" visible="0">
+  <object id="87" name="establo_burritos" x="4800" y="2432">
+   <point/>
+  </object>
+  <object id="88" name="banderas_ipn" x="10464" y="2432">
+   <point/>
+  </object>
+  <object id="89" name="jardin_guinda" x="6400" y="15264">
+   <point/>
+  </object>
+  <object id="90" name="gimnasio_aire_libre" x="13120" y="8128">
+   <point/>
+  </object>
+  <object id="91" name="estacionamiento_ipn" x="15072" y="2368">
+   <point/>
+  </object>
+  <object id="92" name="monumento_escudo_ipn" x="12992" y="3264">
+   <point/>
+  </object>
+  <object id="93" name="cancha_futbol" x="15296" y="5376">
+   <point/>
+  </object>
+  <object id="94" name="estatua_cardenas" x="9344" y="14592">
+   <point/>
+  </object>
  </objectgroup>
 </map>

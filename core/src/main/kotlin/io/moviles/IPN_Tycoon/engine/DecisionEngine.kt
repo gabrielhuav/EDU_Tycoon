@@ -47,7 +47,13 @@ class DecisionEngine(
         if (edificios == 0) return
         if (random.nextFloat() > PROBABILIDAD) return
 
-        val disponibles = CATALOGO.filter { it.requiereEdificios <= edificios }
+        val disponibles = CATALOGO.filter { ev ->
+            if (ev.requiereEdificios > edificios) return@filter false
+            if (ev.id == "asamblea_areas_recreativas" && !CampusPopularidadManager.hayInconformidadEstudiantil(edificios)) {
+                return@filter false
+            }
+            true
+        }
         if (disponibles.isEmpty()) return
 
         val evento = disponibles[random.nextInt(disponibles.size)]
@@ -150,6 +156,14 @@ class DecisionEngine(
                 opcionA           = OpcionDecision("Pagar la aportación", dinero = -50_000L, reputacion = -12),
                 opcionB           = OpcionDecision("Seguir el proceso formal", dinero = 0L, reputacion = 6),
                 requiereEdificios = 3
+            ),
+            DecisionEvent(
+                id                = "asamblea_areas_recreativas",
+                titulo            = "Asamblea por áreas comunes",
+                descripcion       = "Los estudiantes reclaman que el campus creció sin áreas verdes, canchas ni símbolos politécnicos y amenazan con irse a paro.",
+                opcionA           = OpcionDecision("Otorgar fondo de bienestar", dinero = -55_000L, reputacion = 4),
+                opcionB           = OpcionDecision("Postergar mejoras", dinero = 0L, reputacion = -9),
+                requiereEdificios = 2
             )
         )
     }

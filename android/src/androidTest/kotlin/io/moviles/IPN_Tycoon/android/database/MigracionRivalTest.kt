@@ -61,7 +61,7 @@ class MigracionRivalTest {
 
     private fun abrirConMigraciones() =
         Room.databaseBuilder(context, AppDatabase::class.java, nombreDb)
-            .addMigrations(MIGRATION_4_5, MIGRATION_5_6)
+            .addMigrations(MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
             .allowMainThreadQueries()
             .build()
 
@@ -96,6 +96,27 @@ class MigracionRivalTest {
             assertEquals(600, fila.alumnosTotales)
             assertEquals("", fila.rivalJson)
             assertEquals(0, fila.reputacionBonus)
+            assertEquals("", fila.decoracionesJson)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun migracion6a7ConservaProgresoYAgregaDecoracionesVacio() = runBlocking {
+        crearBaseVersion5()
+        val raw = context.openOrCreateDatabase(nombreDb, Context.MODE_PRIVATE, null)
+        raw.execSQL("ALTER TABLE escuelas ADD COLUMN reputacionBonus INTEGER NOT NULL DEFAULT 0")
+        raw.execSQL("UPDATE escuelas SET reputacionBonus = 12 WHERE slot = 1")
+        raw.version = 6
+        raw.close()
+
+        val db = abrirConMigraciones()
+        try {
+            val fila = db.escuelaDao().getBySlot(1)
+            assertNotNull("La fila debe sobrevivir a la migracion 6->7", fila)
+            assertEquals(12, fila!!.reputacionBonus)
+            assertEquals("", fila.decoracionesJson)
         } finally {
             db.close()
         }

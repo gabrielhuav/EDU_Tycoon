@@ -8,7 +8,8 @@ import ktx.scene2d.*
 
 class PauseMenuWindow(
     private val game: Main,
-    private val onGoToMainMenu: () -> Unit
+    private val onGoToMainMenu: () -> Unit,
+    private val onOpenDecoraciones: () -> Unit = {}
 ) : VisWindow("  MENÚ") {
 
     init {
@@ -39,6 +40,15 @@ class PauseMenuWindow(
 
             textButton("Estadísticas") {
                 onChange { StatsWindow().show(stage) }
+            }
+            row()
+
+            textButton("Decoraciones politécnicas") {
+                color = Color.GOLD
+                onChange {
+                    this@PauseMenuWindow.remove()
+                    onOpenDecoraciones()
+                }
             }
             row()
 
@@ -108,6 +118,14 @@ class StatsWindow : VisWindow("Estadísticas") {
 
             label("Ingresos/ciclo:") { color = Color.YELLOW }.cell(padRight = 10f, padBottom = 8f)
             label("\$${fmt(st.ingresosCiclo)}").cell(padBottom = 8f)
+            row()
+
+            label("Decoraciones:") { color = Color.GOLD }.cell(padRight = 10f, padBottom = 8f)
+            label("${st.decoraciones}/${DecoracionRepository.decoraciones.size} (+${st.bonoPopularidadPct}% pop.)").cell(padBottom = 8f)
+            row()
+
+            label("Bienestar:") { color = if (st.felicidadEstudiantil >= 65) Color.GREEN else Color.ORANGE }.cell(padRight = 10f, padBottom = 8f)
+            label("${st.felicidadEstudiantil}%").cell(padBottom = 8f)
             row()
 
             if (Configuracion.rivalActivo) {

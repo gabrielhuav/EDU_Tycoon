@@ -33,10 +33,13 @@ import com.badlogic.gdx.utils.Scaling
 import com.badlogic.gdx.scenes.scene2d.actions.Actions
 import io.moviles.IPN_Tycoon.engine.AudioManager
 import io.moviles.IPN_Tycoon.engine.BuildingIncomeManager
+import io.moviles.IPN_Tycoon.engine.CampusPopularidadManager
+import io.moviles.IPN_Tycoon.engine.CardenasDecoracionAdvisor
 import io.moviles.IPN_Tycoon.engine.CycleTimeController
 import io.moviles.IPN_Tycoon.engine.DecisionEngine
 import io.moviles.IPN_Tycoon.engine.DecisionEvent
 import io.moviles.IPN_Tycoon.engine.EconomyEngine
+import io.moviles.IPN_Tycoon.engine.EstadoAnimoEstudiantil
 import io.moviles.IPN_Tycoon.engine.EstudiantesEngine
 import io.moviles.IPN_Tycoon.engine.EventEngine
 import io.moviles.IPN_Tycoon.engine.EventoEfecto
@@ -206,9 +209,27 @@ class GameScreen(game: Main) : BaseScreen(game) {
         tex.apply { setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear) }
     }
 
-    // ── Diálogo ───────────────────────────────────────────────────────
+    // ── Diálogo y Ventanas ───────────────────────────────────────────
     private var dialogoActor: DialogoActor? = null
     private var currentInfoWindow: BuildingInfoWindow? = null
+    private var currentDecoWindow: DecoracionSpotWindow? = null
+    private val decoracionTextureCache = mutableMapOf<String, Texture?>()
+    private var decoHighlightPos: Vector3? = null
+    private var decoHighlightTimer = 0f
+
+    private fun getDecoracionTexture(deco: Decoracion): Texture? {
+        val cached = decoracionTextureCache[deco.textureName]
+        if (cached != null) return cached
+        val file = "Mapa/Decoraciones/${deco.textureName}.png".toInternalFile()
+        val tex = if (file.exists()) {
+            Texture(file).apply { setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear) }
+        } else {
+            Gdx.app.error("DECO_TEXTURE", "No encontrado: ${deco.textureName}.png")
+            null
+        }
+        decoracionTextureCache[deco.textureName] = tex
+        return tex
+    }
     private val backgroundTexture: Texture by lazy {
         Texture("background.png".toInternalFile()).apply {
             setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
@@ -224,22 +245,26 @@ class GameScreen(game: Main) : BaseScreen(game) {
     }
 
     // ── HUD ───────────────────────────────────────────────────────────
-    private var moneyLabel:         Label? = null
-    private var alumnosLabel:       Label? = null
-    private var reputationLabel:    Label? = null
-    private var cycleTimerLabel:    Label? = null
-    private var cycleProgressFill:  Image? = null
-    private var speedButton:        TextButton? = null
-    private val cycleBarMaxWidth:   Float = 110f
-    private var lastMoney:          Long = -1
-    private var lastStudents:       Int = -1
-    private var lastReputation:     Int = -1
-    private var toastLine1:         Label? = null
-    private var toastLine2:         Label? = null
-    private var toastTable:         Table? = null
-    private var eventTituloLabel:   Label? = null
-    private var eventEfectoLabel:   Label? = null
-    private var eventTable:         Table? = null
+    private var moneySymbolLabel: Label? = null
+    private var moneyLabel:       Label? = null
+    private var alumnosLabel:     Label? = null
+    private var reputationLabel:  Label? = null
+    private var cycleTimerLabel:  Label? = null
+    private var cycleProgressFill: Image? = null
+    private var speedButton:      TextButton? = null
+    private var animoCampusBtn:   TextButton? = null
+    private var lastDecoCount:    Int = -1
+    private var lastFelicidad:    Int = -1
+    private val cycleBarMaxWidth: Float = 110f
+    private var lastMoney:        Long = -1
+    private var lastStudents:     Int = -1
+    private var lastReputation:   Int = -1
+    private var toastLine1:       Label? = null
+    private var toastLine2:       Label? = null
+    private var toastTable:       Table? = null
+    private var eventTituloLabel: Label? = null
+    private var eventEfectoLabel: Label? = null
+    private var eventTable:       Table? = null
     private var rivalShareLabel:  Label? = null
     private var lastCuota:        Int = -1
     private var cachedCuota:      Int = 50
@@ -325,6 +350,22 @@ class GameScreen(game: Main) : BaseScreen(game) {
     )
     private val renderEntries = mutableListOf<RenderEntry>()
 
+    private data class DecoracionRenderEntry(
+        val decoracion: Decoracion,
+        val dWorldX:    Float,
+        val dWorldY:    Float,
+        val dDrawX:     Float,
+        val lWorldX:    Float,
+        val lWorldY:    Float,
+        val nameLayout: GlyphLayout,
+        val nameBgW:    Float,
+        val nameBgH:    Float,
+        val nameTextX:  Float,
+        val nameTextY:  Float,
+        var cachedTex:  Texture?
+    )
+    private val decoRenderEntries = mutableListOf<DecoracionRenderEntry>()
+
     // OPTIMIZACIÓN: Acumuladores pre-calculados para HUD — solo se recalculan
     // cuando cambia el estado de una propiedad, no en cada frame
     private var cachedTotalAlumnos:   Int = 0
@@ -374,6 +415,7 @@ class GameScreen(game: Main) : BaseScreen(game) {
         val fuente = skin.getFont("default-font")
 
         buildingTextureCache.clear()
+        decoracionTextureCache.clear()
 
         if (dialogoActor == null) {
             dialogoActor = DialogoActor(fuente) { path ->
@@ -478,6 +520,8 @@ class GameScreen(game: Main) : BaseScreen(game) {
         lastStudents   = -1
         lastReputation = -1
         lastCuota      = -1
+        lastDecoCount  = -1
+        lastFelicidad  = -1
         lastRivalActivo = null
         cycleTimer     = 0f
         cycleTimeController.reiniciar()
@@ -493,6 +537,11 @@ class GameScreen(game: Main) : BaseScreen(game) {
         val gestureDetector = GestureDetector(object : GestureAdapter() {
 
             override fun tap(x: Float, y: Float, count: Int, button: Int): Boolean {
+                // Si el Ing. Cárdenas está hablando, tocar la pantalla avanza su diálogo
+                if (dialogoActor?.isVisible == true) {
+                    dialogoActor?.avanzar()
+                    return true
+                }
                 // Con una decisión abierta no se pueden abrir edificios
                 if (decisionWindow != null) return true
                 val m = map ?: return false
@@ -508,6 +557,8 @@ class GameScreen(game: Main) : BaseScreen(game) {
                 // Si tocamos una estructura, se abrirá la nueva abajo.
                 currentInfoWindow?.remove()
                 currentInfoWindow = null
+                currentDecoWindow?.remove()
+                currentDecoWindow = null
 
                 // 1. PRIORIDAD: Comprobar si se tocó alguna burbuja de ingresos interactiva
                 for (entry in renderEntries) {
@@ -545,8 +596,19 @@ class GameScreen(game: Main) : BaseScreen(game) {
                                 hudDirty = true
                                 invalidateRenderEntry(propId)
                                 Gdx.app.log("GAME", "${propiedad.nombre} → nivel ${propiedad.nivel}")
+                                verificarEventoCardenasDecoracion()
                             }
                             currentInfoWindow?.show(stage)
+                            return true
+                        }
+                    }
+
+                    val logicaDecos = m.layers["Logica_Decoraciones"]
+                    logicaDecos?.objects?.filterIsInstance<RectangleMapObject>()?.forEach { obj ->
+                        if (obj.rectangle.contains(tiledX, tiledY)) {
+                            val decoId = obj.name ?: ""
+                            val deco = DecoracionRepository.getDecoracion(decoId) ?: return false
+                            abrirFichaDecoracion(deco)
                             return true
                         }
                     }
@@ -662,8 +724,153 @@ class GameScreen(game: Main) : BaseScreen(game) {
             ))
         }
 
-        // Precalcular acumuladores para el HUD
+        // Precalcular acumuladores para el HUD y decoraciones
+        prepararDecoracionEntries()
         recalcularHUDCache()
+    }
+
+    private fun prepararDecoracionEntries() {
+        decoRenderEntries.clear()
+        val puntosDecos = map?.layers?.get("Puntos_Decoraciones")
+        val origenPorId = mutableMapOf<String, Pair<Float, Float>>()
+        puntosDecos?.objects?.filterIsInstance<PointMapObject>()?.forEach { obj ->
+            val id = obj.name ?: ""
+            if (id.isNotEmpty()) {
+                origenPorId[id] = Pair(obj.point.x, obj.point.y)
+            }
+        }
+
+        for (deco in DecoracionRepository.decoraciones.values) {
+            val (ox, oy) = origenPorId[deco.id]
+                ?: Pair(deco.originTmxX, DecoracionRepository.MAP_PIXEL_HEIGHT - deco.originTmxY)
+            val dWorldX = ox + oy
+            val dWorldY = (oy - ox) * 0.5f
+
+            val centerTmxX = deco.hitboxTmxX + deco.hitboxW * 0.5f
+            val centerLibY = DecoracionRepository.MAP_PIXEL_HEIGHT - (deco.hitboxTmxY + deco.hitboxH * 0.5f)
+            val lWorldX = centerTmxX + centerLibY
+            val lWorldY = (centerLibY - centerTmxX) * 0.5f
+
+            val texto = "[Decorar] ${deco.nombre}"
+            val layout = GlyphLayout(worldFont, texto)
+            val padX = 34f
+            val padY = 18f
+            val bgW = layout.width + padX * 2f
+            val bgH = layout.height + padY * 2f
+
+            decoRenderEntries.add(
+                DecoracionRenderEntry(
+                    decoracion = deco,
+                    dWorldX    = dWorldX,
+                    dWorldY    = dWorldY,
+                    dDrawX     = dWorldX - deco.renderW * 0.5f,
+                    lWorldX    = lWorldX,
+                    lWorldY    = lWorldY,
+                    nameLayout = layout,
+                    nameBgW    = bgW,
+                    nameBgH    = bgH,
+                    nameTextX  = lWorldX - layout.width * 0.5f,
+                    nameTextY  = lWorldY + layout.height * 0.5f,
+                    cachedTex  = if (deco.comprada) getDecoracionTexture(deco) else null
+                )
+            )
+        }
+        decoRenderEntries.sortByDescending { it.dWorldY }
+    }
+
+    private fun onDecoracionInstalada(deco: Decoracion) {
+        AudioManager.reproducirSonidoDinero()
+        decoRenderEntries.find { it.decoracion.id == deco.id }?.let { entry ->
+            entry.cachedTex = getDecoracionTexture(deco)
+            floatingEffects.add(
+                FloatingRevenueEffect(
+                    text   = "+${deco.bonoPopularidadPct}% Popularidad",
+                    worldX = entry.dWorldX,
+                    worldY = entry.dWorldY + deco.renderH * 0.65f
+                )
+            )
+        }
+        hudDirty = true
+        autoGuardado.guardarAhora()
+    }
+
+    private fun enfocarDecoracion(deco: Decoracion) {
+        decoRenderEntries.find { it.decoracion.id == deco.id }?.let { entry ->
+            val centerY = entry.dWorldY + deco.renderH * 0.35f
+            targetCameraPos.set(entry.dWorldX, centerY, 0f)
+            initialZoom = 3.2f
+            camera.zoom = 3.2f
+            decoHighlightPos = Vector3(entry.dWorldX, centerY, 0f)
+            decoHighlightTimer = 5.5f
+            if (!deco.comprada) {
+                abrirFichaDecoracion(deco)
+            }
+        }
+    }
+
+    private fun abrirFichaDecoracion(deco: Decoracion) {
+        currentInfoWindow?.remove()
+        currentInfoWindow = null
+        currentDecoWindow?.remove()
+        currentDecoWindow = DecoracionSpotWindow(deco) { instalada ->
+            onDecoracionInstalada(instalada)
+        }.also { it.show(stage) }
+    }
+
+    private fun abrirMenuDecoraciones() {
+        currentInfoWindow?.remove()
+        currentInfoWindow = null
+        currentDecoWindow?.remove()
+        currentDecoWindow = null
+        DecoracionMenuWindow(
+            onIrAZona               = { deco -> enfocarDecoracion(deco) },
+            onDecoracionComprada    = { deco -> onDecoracionInstalada(deco) },
+            onMostrarConsejoCardenas = { mostrarEventoCardenasDecoracion() }
+        ).show(stage)
+    }
+
+    private fun verificarEventoCardenasDecoracion() {
+        if (decisionWindow != null || dialogoActor?.isVisible == true) return
+        if (CardenasDecoracionAdvisor.debeDispararEvento(ciclosJugados = GameState.ciclosJugados)) {
+            mostrarEventoCardenasDecoracion()
+        }
+    }
+
+    private fun mostrarEventoCardenasDecoracion() {
+        CardenasDecoracionAdvisor.avisoAutomaticoMostrado = true
+        currentInfoWindow?.remove()
+        currentInfoWindow = null
+        currentDecoWindow?.remove()
+        currentDecoWindow = null
+
+        val actor = dialogoActor ?: return
+        if (actor.stage !== stage) {
+            stage.addActor(actor)
+        }
+        actor.setSize(stage.width, stage.height)
+        actor.toFront()
+
+        val ejemploEntry = decoRenderEntries.find { it.decoracion.id == "establo_burritos" }
+            ?: decoRenderEntries.firstOrNull()
+
+        actor.mostrarConversacion(
+            CardenasDecoracionAdvisor.construirDialogos(
+                onEnfocarEjemplo = {
+                    ejemploEntry?.let { entry ->
+                        val cy = entry.dWorldY + entry.decoracion.renderH * 0.35f
+                        targetCameraPos.set(entry.dWorldX, cy, 0f)
+                        initialZoom = 3.4f
+                        camera.zoom = 3.4f
+                        decoHighlightPos = Vector3(entry.dWorldX, cy, 0f)
+                        decoHighlightTimer = 8f
+                    }
+                },
+                onFinalizarEnfoque = {
+                    decoHighlightPos = null
+                    decoHighlightTimer = 0f
+                }
+            )
+        )
     }
 
     /** Recalcula los totales para el HUD. Se llama solo cuando cambia el estado. */
@@ -738,7 +945,8 @@ class GameScreen(game: Main) : BaseScreen(game) {
             add(Table().apply {
                 background = whiteDrawable
                 pad(8f)
-                add(Label("$ ", goldStyle))
+                moneySymbolLabel = Label("$ ", goldStyle)
+                add(moneySymbolLabel)
                 add(moneyLabel).padRight(16f)
                 add(Label("Alumnos: ", cyanStyle))
                 add(alumnosLabel).padRight(16f)
@@ -793,17 +1001,48 @@ class GameScreen(game: Main) : BaseScreen(game) {
                 setAlign(Align.center)
                 addListener(object : ClickListener() {
                     override fun clicked(event: InputEvent?, x: Float, y: Float) {
-                        PauseMenuWindow(game) {
-                            // Antes de modoCarga = false: hide() ya no guardaría.
-                            autoGuardado.guardarAhora()
-                            modoCarga = false
-                            game.setScreen<SeleccionPartida>()
-                        }.show(stage)
+                        PauseMenuWindow(
+                            game = game,
+                            onOpenDecoraciones = { abrirMenuDecoraciones() },
+                            onGoToMainMenu = {
+                                // Antes de modoCarga = false: hide() ya no guardaría.
+                                autoGuardado.guardarAhora()
+                                modoCarga = false
+                                game.setScreen<SeleccionPartida>()
+                            }
+                        ).show(stage)
                     }
                 })
             }).right().pad(10f).size(80f)
         }
         stage.addActor(hudTable)
+
+        // ── Barra inferior: Estado de Bienestar Estudiantil + Botón Decorar ──
+        val bottomHud = Table().apply {
+            setFillParent(true)
+            bottom()
+
+            val btnAnimo = TextButton("Bienestar: 80%", skin).apply {
+                color = Color.CYAN
+                onChange { abrirMenuDecoraciones() }
+            }
+            animoCampusBtn = btnAnimo
+            add(btnAnimo).left().expandX().padLeft(12f).padBottom(10f).height(36f)
+
+            val btnDecorar = TextButton("★ Decorar Campus", skin).apply {
+                color = Color.GOLD
+                onChange { abrirMenuDecoraciones() }
+            }
+            add(btnDecorar).right().padRight(12f).padBottom(10f).width(168f).height(40f)
+        }
+        stage.addActor(bottomHud)
+
+        // Asegurar que DialogoActor esté en el stage (también en partidas cargadas) y al frente
+        dialogoActor?.let { actor ->
+            if (actor.stage !== stage) stage.addActor(actor)
+            actor.setSize(stage.width, stage.height)
+            actor.toFront()
+        }
     }
 
     // ── Render ────────────────────────────────────────────────────────
@@ -874,6 +1113,20 @@ class GameScreen(game: Main) : BaseScreen(game) {
                 if (rivalNivel > 0) r.batch.color = Color.WHITE
             }
 
+            // ====================== DECORACIONES POLITÉCNICAS ======================
+            for (dEntry in decoRenderEntries) {
+                val d = dEntry.decoracion
+                if (!d.comprada) continue
+                val tex = dEntry.cachedTex ?: getDecoracionTexture(d)?.also { dEntry.cachedTex = it } ?: continue
+                if (!isVisible(dEntry.dWorldX, dEntry.dWorldY, d.renderW, d.renderH)) continue
+
+                val scale = if (useSmallScale) 0.80f else 1f
+                val w = d.renderW * scale
+                val h = d.renderH * scale
+                val drawX = dEntry.dDrawX + (d.renderW - w) * 0.5f
+                r.batch.draw(tex, drawX, dEntry.dWorldY, w, h)
+            }
+
             // ====================== ETIQUETAS (solo si cerca) ======================
             if (drawLabels) {
                 // PASO B: Fondos de etiquetas (no comprados)
@@ -900,6 +1153,39 @@ class GameScreen(game: Main) : BaseScreen(game) {
                     if (!isVisible(entry.lWorldX, entry.lWorldY, entry.nameBgW, entry.nameBgH)) continue
                     worldFont.draw(r.batch, layout, entry.nameTextX, entry.nameTextY)
                 }
+
+                // Etiquetas de zonas disponibles para decoración (en cian suave)
+                r.batch.color = Color.WHITE
+                for (dEntry in decoRenderEntries) {
+                    if (dEntry.decoracion.comprada) continue
+                    if (!isVisible(dEntry.lWorldX, dEntry.lWorldY, dEntry.nameBgW * 0.9f, dEntry.nameBgH * 0.9f)) continue
+                    r.batch.draw(
+                        labelBgTexture,
+                        dEntry.lWorldX - dEntry.nameBgW * 0.5f,
+                        dEntry.lWorldY - dEntry.nameBgH * 0.5f,
+                        dEntry.nameBgW,
+                        dEntry.nameBgH
+                    )
+                }
+                worldFont.color = Color.CYAN
+                for (dEntry in decoRenderEntries) {
+                    if (dEntry.decoracion.comprada) continue
+                    if (!isVisible(dEntry.lWorldX, dEntry.lWorldY, dEntry.nameBgW, dEntry.nameBgH)) continue
+                    worldFont.draw(r.batch, dEntry.nameLayout, dEntry.nameTextX, dEntry.nameTextY)
+                }
+            }
+
+            // Resaltado temporal al localizar una decoración desde el catálogo
+            if (decoHighlightTimer > 0f) {
+                decoHighlightTimer = (decoHighlightTimer - delta).coerceAtLeast(0f)
+                decoHighlightPos?.let { pos ->
+                    val pulse = 1f + 0.22f * MathUtils.sin(decoHighlightTimer * 9f)
+                    val size = 520f * pulse
+                    r.batch.setColor(0.2f, 0.95f, 1f, 0.45f)
+                    r.batch.draw(highlightTexture, pos.x - size * 0.5f, pos.y - size * 0.25f, size, size * 0.5f)
+                    r.batch.color = Color.WHITE
+                }
+                if (decoHighlightTimer <= 0f) decoHighlightPos = null
             }
 
             // Tutorial highlight
@@ -971,9 +1257,9 @@ class GameScreen(game: Main) : BaseScreen(game) {
      * el menú de pausa (y lo que se abre desde él) o el fin de partida.
      */
     private fun juegoBloqueado(): Boolean {
-        if (decisionWindow != null) return true
+        if (decisionWindow != null || dialogoActor?.isVisible == true) return true
         for (actor in stage.actors) {
-            if (actor is PauseMenuWindow || actor is FinPartidaWindow) return true
+            if (actor is PauseMenuWindow || actor is FinPartidaWindow || actor is DecoracionMenuWindow) return true
         }
         return false
     }
@@ -988,6 +1274,7 @@ class GameScreen(game: Main) : BaseScreen(game) {
             cycleEngine.advanceCycle()
             hudDirty = true   // El ciclo avanza semestre y eventos → invalidar caché HUD
             autoGuardado.alTerminarCiclo()
+            verificarEventoCardenasDecoracion()
         }
 
         // Actualizar ciclos independientes por edificio respetando la velocidad seleccionada (1x / 2x / PAUSA)
@@ -1018,6 +1305,11 @@ class GameScreen(game: Main) : BaseScreen(game) {
         if (GameState.dinero != lastMoney) {
             lastMoney = GameState.dinero
             moneyLabel?.setText(formatMoney(lastMoney))
+
+            // Feedback visual: Si no hay fondos suficientes ($0), mostrar en rojo
+            val colorDinero = if (lastMoney == 0L) Color.RED else Color.GOLD
+            moneyLabel?.color = colorDinero
+            moneySymbolLabel?.color = colorDinero
         }
 
         if (cachedTotalAlumnos != lastStudents) {
@@ -1042,6 +1334,24 @@ class GameScreen(game: Main) : BaseScreen(game) {
                 reputation >= 80 -> Color.GOLD
                 reputation >= 50 -> Color.YELLOW
                 else             -> Color.WHITE
+            }
+        }
+
+        val numDecos = DecoracionRepository.cantidadCompradas()
+        val felicidad = CampusPopularidadManager.indiceFelicidad()
+        if (numDecos != lastDecoCount || felicidad != lastFelicidad) {
+            lastDecoCount = numDecos
+            lastFelicidad = felicidad
+            val bonoPct = CampusPopularidadManager.bonoPopularidadPct()
+            val animo = CampusPopularidadManager.estadoAnimo()
+            animoCampusBtn?.let { btn ->
+                btn.setText("Ánimo: ${animo.etiqueta} ($felicidad%) | +$bonoPct% Pop.")
+                btn.color = when (animo) {
+                    EstadoAnimoEstudiantil.ENTUSIASTA  -> Color.GREEN
+                    EstadoAnimoEstudiantil.SATISFECHO  -> Color.CYAN
+                    EstadoAnimoEstudiantil.INCONFORME  -> Color.ORANGE
+                    EstadoAnimoEstudiantil.RIESGO_PARO -> Color.SALMON
+                }
             }
         }
 
@@ -1094,6 +1404,8 @@ class GameScreen(game: Main) : BaseScreen(game) {
         labelBgTexture.dispose()
         buildingTextureCache.values.forEach { it?.dispose() }
         buildingTextureCache.clear()
+        decoracionTextureCache.values.forEach { it?.dispose() }
+        decoracionTextureCache.clear()
         map?.dispose()
     }
 
@@ -1138,6 +1450,7 @@ class GameScreen(game: Main) : BaseScreen(game) {
                     initialZoom = 5f; camera.zoom = 5f
                     tutorialHighlightPos = null
                 },
+                Dialogo("Ing. Cárdenas", "Y recuerda: con '★ Decorar Campus' podrás colocar símbolos politécnicos para atraer más aspirantes y evitar huelgas.", "sprite_explicando.png"),
                 Dialogo("Ing. Cárdenas", "¡Ahora sí, pon la técnica al servicio de la patria! ¡¡HUÉLUM!!", "sprite_saludando.png")
             ))
         }
@@ -1165,9 +1478,14 @@ class GameScreen(game: Main) : BaseScreen(game) {
             is EventoEfecto.Ingreso -> e.cantidad
         }
         val signo = if (esGasto) "-" else "+"
+        val detalle = if (esGasto && GameState.dinero == 0L) {
+            "${signo}\$${formatMoney(cantidad)} (¡FONDOS EN CERO!) — ${evento.descripcion}"
+        } else {
+            "${signo}\$${formatMoney(cantidad)} — ${evento.descripcion}"
+        }
         eventTituloLabel?.setText(evento.titulo)
         eventTituloLabel?.setColor(if (esGasto) Color.RED else Color.GREEN)
-        eventEfectoLabel?.setText("${signo}\$${formatMoney(cantidad)}  —  ${evento.descripcion}")
+        eventEfectoLabel?.setText(detalle)
         eventEfectoLabel?.setColor(if (esGasto) Color.RED else Color.GREEN)
         toast.clearActions()
         toast.color.a = 0f

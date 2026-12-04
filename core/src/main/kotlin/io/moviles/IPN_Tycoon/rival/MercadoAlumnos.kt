@@ -2,6 +2,7 @@ package io.moviles.IPN_Tycoon.rival
 
 import io.moviles.IPN_Tycoon.Configuracion
 import io.moviles.IPN_Tycoon.PropiedadRepository
+import io.moviles.IPN_Tycoon.engine.CampusPopularidadManager
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
@@ -56,31 +57,35 @@ object MercadoAlumnos {
     fun factorJugador(cuota: Double = cuotaJugador()): Double =
         if (Configuracion.rivalActivo) factorAtraccion(cuota) else 1.0
 
-    /** Alumnos del jugador (con factor de atraccion aplicado). */
+    /** Alumnos del jugador (con factor de atraccion y bono de popularidad por decoraciones). */
     fun alumnosJugador(): Int {
         val base = PropiedadRepository.propiedades.values
             .filter { it.comprada }
             .sumOf { it.baseAlumnos * it.nivel }
-        return (base * factorJugador()).roundToInt()
+        val bonoDecoraciones = CampusPopularidadManager.multiplicadorPopularidad()
+        return (base * factorJugador() * bonoDecoraciones).roundToInt()
     }
 
-    /** Ingreso por ciclo del jugador sin factor de atraccion. */
+    /** Ingreso por ciclo del jugador sin factor de atraccion ni bonos. */
     fun ingresoBaseJugador(): Long = PropiedadRepository.propiedades.values
         .filter { it.comprada }
         .sumOf { it.baseAlumnos * it.nivel * INGRESO_POR_ALUMNO }
 
-    /** Ingreso por ciclo del jugador con factor de atraccion. */
-    fun ingresoJugador(): Long =
-        (ingresoBaseJugador() * factorJugador()).roundToLong()
+    /** Ingreso por ciclo del jugador con factor de atraccion y bono por decoraciones. */
+    fun ingresoJugador(): Long = PropiedadRepository.propiedades.values
+        .filter { it.comprada }
+        .sumOf { ingresoEdificio(it.baseAlumnos, it.nivel) }
 
     /**
      * Ingreso por ciclo de un solo edificio del jugador, con el factor de atraccion
-     * que tendria si su poder creciera en [poderExtra]: 0 para el estado actual y
-     * baseAlumnos para mostrar lo que dara al comprarlo o subirlo un nivel.
+     * y la bonificacion de popularidad de las decoraciones del campus.
+     * [poderExtra]: 0 para el estado actual y baseAlumnos para mostrar lo que dara
+     * al comprarlo o subirlo un nivel.
      */
     fun ingresoEdificio(baseAlumnos: Int, nivel: Int, poderExtra: Long = 0L): Long {
         val factor = factorJugador(cuota(poderJugador() + poderExtra, poderRival()))
-        return (baseAlumnos.toLong() * nivel * INGRESO_POR_ALUMNO * factor).roundToLong()
+        val bonoDecoraciones = CampusPopularidadManager.multiplicadorPopularidad()
+        return (baseAlumnos.toLong() * nivel * INGRESO_POR_ALUMNO * factor * bonoDecoraciones).roundToLong()
     }
 
     /** Ingreso por ciclo del rival con su factor (1 - cuotaJugador). */
