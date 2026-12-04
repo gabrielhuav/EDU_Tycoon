@@ -6,7 +6,7 @@ filtro LANCZOS para tener bordes suaves. Uso, desde la raíz del repo:
     python README_for_IAs/tools/generar_estilo_visual.py
 
 Salida:
-    assets/Mapa/Decoracion/*.png   árboles, arbustos, faroles, bancas, lote
+    assets/Mapa/Ambientacion/*.png   árboles, arbustos, faroles, bancas, lote
     assets/ui/*.png                íconos del HUD (blancos, se tiñen en código)
 """
 from pathlib import Path
@@ -16,7 +16,7 @@ import random
 from PIL import Image, ImageDraw, ImageFilter
 
 RAIZ = Path(__file__).resolve().parents[2]
-DECO = RAIZ / "assets" / "Mapa" / "Decoracion"
+DECO = RAIZ / "assets" / "Mapa" / "Ambientacion"
 UI = RAIZ / "assets" / "ui"
 SS = 4  # supersampling
 
@@ -322,6 +322,67 @@ def ic_rival(d, n):
     d.polygon([(48 * SS, 20 * SS), (72 * SS, 28 * SS), (69 * SS, 54 * SS), (48 * SS, 76 * SS)], fill=T)
 
 
+def ic_sol(d, n):
+    elipse(d, 48, 48, 20, 20, B)
+    for i in range(8):
+        a = i * math.pi / 4
+        d.line([((48 + 28 * math.cos(a)) * SS, (48 + 28 * math.sin(a)) * SS),
+                ((48 + 42 * math.cos(a)) * SS, (48 + 42 * math.sin(a)) * SS)], fill=B, width=8 * SS)
+
+
+def ic_luna(d, n):
+    elipse(d, 46, 50, 38, 38, B)
+    elipse(d, 66, 36, 32, 32, T)
+
+
+# ── Construcción y luz nocturna ───────────────────────────────────────
+def andamio():
+    """Andamio isométrico (dos caras frontales de una caja) para edificios en obra."""
+    w, h = 512, 420
+    img = lienzo(w, h)
+    d = ImageDraw.Draw(img)
+    izq, abajo, der, alto, y_lado = (6, 0), (256, 0), (506, 0), 230, 285
+    base = {"izq": (6, 285), "abajo": (256, 410), "der": (506, 285)}
+    poste, poste_osc, tabla = (244, 190, 60, 255), (196, 140, 30, 255), (176, 124, 72, 255)
+
+    def linea(p, q, color, ancho):
+        d.line([(p[0] * SS, p[1] * SS), (q[0] * SS, q[1] * SS)], fill=CONTORNO, width=(ancho + 3) * SS)
+        d.line([(p[0] * SS, p[1] * SS), (q[0] * SS, q[1] * SS)], fill=color, width=ancho * SS)
+
+    for a, b in [(base["izq"], base["abajo"]), (base["abajo"], base["der"])]:
+        # tablones horizontales (siguen la pendiente de la cara)
+        for k in range(0, 4):
+            dy = 30 + k * 62
+            linea((a[0], a[1] - dy), (b[0], b[1] - dy), tabla, 7)
+        # diagonales
+        for k in range(3):
+            y0, y1 = 30 + k * 62, 30 + (k + 1) * 62
+            t0, t1 = (0.0, 1.0) if k % 2 == 0 else (1.0, 0.0)
+            p = (a[0] + (b[0] - a[0]) * t0, a[1] + (b[1] - a[1]) * t0 - y0)
+            q = (a[0] + (b[0] - a[0]) * t1, a[1] + (b[1] - a[1]) * t1 - y1)
+            linea(p, q, poste_osc, 4)
+        # postes verticales
+        for t in (0.0, 0.33, 0.66, 1.0):
+            x, y = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t
+            linea((x, y), (x, y - alto), poste, 6)
+    guardar(img, DECO / "andamio.png", w, h)
+
+
+def halo():
+    """Resplandor radial blanco (se tiñe en amarillo y se pinta en modo aditivo)."""
+    n = 128
+    img = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    px = img.load()
+    for y in range(n):
+        for x in range(n):
+            r = math.hypot(x - n / 2 + 0.5, y - n / 2 + 0.5) / (n / 2)
+            a = max(0.0, 1.0 - r) ** 2
+            px[x, y] = (255, 255, 255, int(255 * a))
+    ruta = DECO / "halo.png"
+    img.save(ruta, optimize=True)
+    print("ok", ruta.relative_to(RAIZ))
+
+
 if __name__ == "__main__":
     verde = ((52, 112, 46, 255), (82, 150, 62, 255), (132, 190, 86, 255))
     arbol("arbol_verde", *verde, semilla=1)
@@ -340,7 +401,10 @@ if __name__ == "__main__":
     letrero_venta()
     losa("andador_borde", (150, 152, 150, 255))
     losa("andador", (204, 202, 194, 255))
+    andamio()
+    halo()
     for nombre, fn in [
+        ("ic_sol", ic_sol), ("ic_luna", ic_luna),
         ("ic_dinero", ic_dinero), ("ic_alumnos", ic_alumnos), ("ic_reputacion", ic_reputacion),
         ("ic_reloj", ic_reloj), ("ic_menu", ic_menu), ("ic_play", ic_play), ("ic_rapido", ic_rapido),
         ("ic_pausa", ic_pausa), ("ic_centrar", ic_centrar), ("ic_zoom_mas", ic_zoom_mas),

@@ -2,7 +2,6 @@ package io.moviles.IPN_Tycoon
 
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.Stage
-import com.badlogic.gdx.scenes.scene2d.ui.TextButton
 import com.kotcrab.vis.ui.widget.VisWindow
 import ktx.actors.onChange
 import ktx.scene2d.*
@@ -43,25 +42,25 @@ class PauseMenuWindow(
             }
             row()
 
-            // Interruptores: verde si está activado, naranja si no.
-            val audioBtn = textButton(io.moviles.IPN_Tycoon.engine.AudioManager.obtenerTextoBoton(),
-                estiloInterruptor(io.moviles.IPN_Tycoon.engine.AudioManager.audioHabilitado))
+            val audioBtn = textButton(io.moviles.IPN_Tycoon.engine.AudioManager.obtenerTextoBoton()) {
+                color = io.moviles.IPN_Tycoon.engine.AudioManager.obtenerColorBoton()
+            }
             audioBtn.onChange {
-                val activo = io.moviles.IPN_Tycoon.engine.AudioManager.alternarAudio()
+                io.moviles.IPN_Tycoon.engine.AudioManager.alternarAudio()
                 audioBtn.setText(io.moviles.IPN_Tycoon.engine.AudioManager.obtenerTextoBoton())
-                audioBtn.style = Scene2DSkin.defaultSkin.get(estiloInterruptor(activo), TextButton.TextButtonStyle::class.java)
+                audioBtn.color = io.moviles.IPN_Tycoon.engine.AudioManager.obtenerColorBoton()
             }
             row()
 
-            val rivalBtn = textButton(rivalLabel(), estiloInterruptor(Configuracion.rivalActivo))
+            val rivalBtn = textButton(rivalLabel()) { color = rivalColor() }
             rivalBtn.onChange {
                 Configuracion.rivalActivo = !Configuracion.rivalActivo
                 rivalBtn.setText(rivalLabel())
-                rivalBtn.style = Scene2DSkin.defaultSkin.get(estiloInterruptor(Configuracion.rivalActivo), TextButton.TextButtonStyle::class.java)
+                rivalBtn.color = rivalColor()
             }
             row()
 
-            textButton("Menu principal", "naranja") {
+            textButton("Menu principal") {
                 onChange {
                     this@PauseMenuWindow.remove()
                     onGoToMainMenu()
@@ -77,7 +76,8 @@ class PauseMenuWindow(
     private fun rivalLabel() =
         if (Configuracion.rivalActivo) "Instituto Rival: ACTIVADO" else "Instituto Rival: DESACTIVADO"
 
-    private fun estiloInterruptor(activo: Boolean) = if (activo) "default" else "naranja"
+    private fun rivalColor(): Color =
+        if (Configuracion.rivalActivo) Color.GREEN else Color.CORAL
 
     fun show(stage: Stage) { stage.addActor(this) }
 }

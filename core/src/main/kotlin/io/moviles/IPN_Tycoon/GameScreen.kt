@@ -207,9 +207,9 @@ class GameScreen(game: Main) : BaseScreen(game) {
 
     // ── Estilo visual tycoon: paneles, íconos y decoración del campus ──
     private val estilo = EstiloVisual()
-    private val decoracion = DecoracionCampus()
-    private var decoracionGenerada = false
-    private val decoracionVisible = com.badlogic.gdx.utils.Array<DecoracionCampus.Pieza>(false, 256)
+    private val ambientacion = AmbientacionCampus()
+    private var ambientacionGenerada = false
+    private val ambientacionVisible = com.badlogic.gdx.utils.Array<AmbientacionCampus.Pieza>(false, 256)
 
     /** Etiqueta flotante de edificio en venta: píldora redondeada (se dibuja en el mundo). */
     private val etiquetaMundo: com.badlogic.gdx.graphics.g2d.NinePatch by lazy {
@@ -220,8 +220,24 @@ class GameScreen(game: Main) : BaseScreen(game) {
     private val loteTexture: Texture by lazy { texturaDeco("lote") }
     private val letreroTexture: Texture by lazy { texturaDeco("letrero_venta") }
 
+    // ── Construcción animada y ciclo de día y noche ──
+    private val construcciones = ConstruccionAnimada()
+    private val cicloDia = CicloDiaNoche()
+    private val andamioTexture: Texture by lazy { texturaDeco("andamio") }
+    private val haloTexture: Texture by lazy { texturaDeco("halo") }
+    private val farolesVisibles = com.badlogic.gdx.utils.Array<AmbientacionCampus.Pieza>(false, 64)
+    /** Barra de obra en unidades de mundo (copias propias: se escalan sin afectar al HUD). */
+    private val barraFondo: com.badlogic.gdx.graphics.g2d.NinePatch by lazy {
+        com.badlogic.gdx.graphics.g2d.NinePatch(estilo.panel(Color(0.11f, 0.13f, 0.24f, 0.92f),
+            Color(0.03f, 0.04f, 0.10f, 1f), radio = 8).patch).apply { scale(4f, 4f) }
+    }
+    private val barraRelleno: com.badlogic.gdx.graphics.g2d.NinePatch by lazy {
+        com.badlogic.gdx.graphics.g2d.NinePatch(estilo.panel(Color.valueOf("5ca642"), radio = 5).patch)
+            .apply { scale(4f, 4f) }
+    }
+
     private fun texturaDeco(nombre: String): Texture =
-        Texture("Mapa/Decoracion/$nombre.png".toInternalFile(), true).apply {
+        Texture("Mapa/Ambientacion/$nombre.png".toInternalFile(), true).apply {
             setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear)
         }
 
@@ -252,6 +268,8 @@ class GameScreen(game: Main) : BaseScreen(game) {
     private var lastSegundos:       Int = -1
     private var lastCiclo:          Int = -1
     private var lastPausado:        Boolean? = null
+    private var lastFase:           CicloDiaNoche.Fase? = null
+    private var faseIcon:           Image? = null
     private var toastLine1:         Label? = null
     private var toastLine2:         Label? = null
     private var toastTable:         Table? = null
@@ -500,6 +518,8 @@ class GameScreen(game: Main) : BaseScreen(game) {
         lastSegundos   = -1
         lastCiclo      = -1
         lastPausado    = null
+        lastFase       = null
+        construcciones.limpiar()
         cycleTimer     = 0f
         cycleTimeController.reiniciar()
         hudDirty       = true
@@ -565,6 +585,7 @@ class GameScreen(game: Main) : BaseScreen(game) {
                                 // Invalidar HUD y refrescar la textura cacheada del entry
                                 hudDirty = true
                                 invalidateRenderEntry(propId)
+                                construcciones.iniciar(propId, nivelAnterior = propiedad.nivel - 1)
                                 Gdx.app.log("GAME", "${propiedad.nombre} → nivel ${propiedad.nivel}")
                             }
                             currentInfoWindow?.show(stage)
@@ -692,30 +713,33 @@ class GameScreen(game: Main) : BaseScreen(game) {
                 0f
             )
         }
-        generarDecoracion()
+        generarAmbientacion()
 
         // Precalcular acumuladores para el HUD
         recalcularHUDCache()
     }
 
     /** Terreno (rombo isométrico) que ocupa el edificio a nivel de suelo. */
-    private fun terreno(entry: RenderEntry): DecoracionCampus.Rombo {
+    private fun terreno(entry: RenderEntry): AmbientacionCampus.Rombo {
         val semiAncho = entry.propiedad.renderW * 0.5f
-        return DecoracionCampus.Rombo(entry.bWorldX, entry.bWorldY + semiAncho * 0.5f, semiAncho, semiAncho * 0.5f)
+        return AmbientacionCampus.Rombo(entry.bWorldX, entry.bWorldY + semiAncho * 0.5f, semiAncho, semiAncho * 0.5f)
     }
 
-    private fun generarDecoracion() {
-        if (decoracionGenerada) return
+    private fun generarAmbientacion() {
+        if (ambientacionGenerada) return
         val m = map ?: return
-        val zonas = m.layers["Logica_Clics"]?.objects
-            ?.filterIsInstance<RectangleMapObject>()
-            ?.map { Rectangle(it.rectangle).apply { x -= 64f; y -= 64f; width += 128f; height += 128f } }
-            ?: emptyList()
+        // Toda capa de lotes ("Logica_Clics", "Logica_Decoraciones", …) queda libre de
+        // árboles y mobiliario, así no se tapan edificios ni lotes que agreguen otros módulos.
+        val zonas = (0 until m.layers.count)
+            .map { m.layers[it] }
+            .filter { it.name?.startsWith("Logica_") == true }
+            .flatMap { it.objects.filterIsInstance<RectangleMapObject>() }
+            .map { Rectangle(it.rectangle).apply { x -= 64f; y -= 64f; width += 128f; height += 128f } }
         try {
-            decoracion.generar(m, zonas, renderEntries.map { terreno(it) })
-            decoracionGenerada = true
+            ambientacion.generar(m, zonas, renderEntries.map { terreno(it) })
+            ambientacionGenerada = true
         } catch (e: Exception) {
-            Gdx.app.error("DECORACION", "No se pudo generar la decoración: ${e.message}")
+            Gdx.app.error("AMBIENTACION", "No se pudo generar la ambientación: ${e.message}")
         }
     }
 
@@ -814,7 +838,7 @@ class GameScreen(game: Main) : BaseScreen(game) {
                 autoGuardado.guardarAhora()
                 modoCarga = false
                 game.setScreen<SeleccionPartida>()
-            }.show(stage)
+            }.also { EstiloUI.adaptarBotones(it) }.show(stage)
         }
         speedIcon = Image(estilo.icono("ic_play")).apply { color = EstiloVisual.MORADO; setScaling(Scaling.fit) }
         speedLabel = Label("1x", Label.LabelStyle(EstiloUI.fuente(12), EstiloVisual.TEXTO_OSCURO))
@@ -830,31 +854,27 @@ class GameScreen(game: Main) : BaseScreen(game) {
             })
         }
         actualizarBotonVelocidad(cycleTimeController.velocidadActual)
-        val derecha = Table().apply {
-            defaults().size(54f).padBottom(8f)
-            add(botonMenu).row()
-            add(botonVelocidad).row()
-        }
-
-        // ── Abajo: centrar el campus (izq.) y zoom (der.) ──
-        val botonCentrar = botonIcono("ic_centrar", 30f, EstiloVisual.BOTON_NARANJA,
+        // Centrar campus y zoom van en la misma columna: las esquinas de abajo
+        // quedan libres para barras o botones de otros módulos.
+        val botonCentrar = botonIcono("ic_centrar", 28f, EstiloVisual.BOTON_NARANJA,
             EstiloVisual.BOTON_NARANJA_BORDE, Color.WHITE) {
             targetCameraPos.set(centroCampus)
             camera.zoom = 6f; initialZoom = 6f
         }
-        val zoom = Table().apply {
-            defaults().size(48f).padLeft(8f)
-            add(botonIcono("ic_zoom_menos", 22f) { aplicarZoom(1.25f) })
-            add(botonIcono("ic_zoom_mas", 22f) { aplicarZoom(0.8f) })
+        val derecha = Table().apply {
+            defaults().size(50f).padBottom(6f)
+            add(botonMenu).row()
+            add(botonVelocidad).padBottom(14f).row()
+            add(botonCentrar).row()
+            add(botonIcono("ic_zoom_mas", 22f) { aplicarZoom(0.8f) }).size(44f).row()
+            add(botonIcono("ic_zoom_menos", 22f) { aplicarZoom(1.25f) }).size(44f).row()
         }
 
         val hudTable = Table().apply {
             setFillParent(true)
             pad(10f)
             add(recursos).top().left().expand()
-            add(derecha).top().right().row()
-            add(botonCentrar).bottom().left().size(58f)
-            add(zoom).bottom().right()
+            add(derecha).top().right()
         }
         stage.addActor(hudTable)
     }
@@ -895,6 +915,8 @@ class GameScreen(game: Main) : BaseScreen(game) {
         val etiqueta = Table().apply {
             background = estilo.panel(EstiloVisual.MORADO, EstiloVisual.MORADO_OSC, radio = 6)
             pad(1f, 8f, 2f, 8f)
+            faseIcon = Image(estilo.icono("ic_sol")).apply { color = EstiloVisual.ORO; setScaling(Scaling.fit) }
+            add(faseIcon).size(12f).padRight(4f)
             add(cycleStateLabel)
         }
         return Table().apply {
@@ -940,8 +962,10 @@ class GameScreen(game: Main) : BaseScreen(game) {
     override fun render(delta: Float) {
         if (modoCarga) {
             // Fuera de los tiles se ve césped, no un vacío negro.
+            cicloDia.actualizar(GameState.ciclosJugados, cycleTimeController.progreso())
             val c = EstiloVisual.CESPED
-            clearScreen(c.r, c.g, c.b, 1f)
+            val t = cicloDia.tinte
+            clearScreen(c.r * t.r, c.g * t.g, c.b * t.b, 1f)
         } else {
             clearScreen(0f, 0f, 0f, 1f)
         }
@@ -968,19 +992,22 @@ class GameScreen(game: Main) : BaseScreen(game) {
     private fun renderizarMundo(delta: Float) {
         val r = renderer ?: return
         val zoom = camera.zoom
+        val luz = cicloDia.tinte
+        // El renderer de tiles usa el color del batch: así el mapa también cambia de luz.
+        r.batch.color = luz
         r.render(layerIndicesToRender)
 
         r.batch.begin()
         try {
-            r.batch.color = Color.WHITE
+            r.batch.color = luz
 
             val drawLabels    = zoom <= maxZoomForLabels
             val useSmallScale = zoom > maxZoomForFullBuildings
 
             // ====================== ANDADORES (a ras de suelo) ======================
-            decoracion.sueloVisible(screenRect, decoracionVisible)
-            for (i in 0 until decoracionVisible.size) {
-                val s = decoracionVisible[i]
+            ambientacion.sueloVisible(screenRect, ambientacionVisible)
+            for (i in 0 until ambientacionVisible.size) {
+                val s = ambientacionVisible[i]
                 r.batch.draw(s.textura, s.x - s.ancho / 2f, s.y - s.alto / 2f, s.ancho, s.alto)
             }
 
@@ -1001,15 +1028,57 @@ class GameScreen(game: Main) : BaseScreen(game) {
             // ============ EDIFICIOS Y DECORACIÓN, de atrás hacia adelante ============
             // renderEntries ya viene ordenado por bWorldY descendente; la decoración visible
             // también, así que basta con mezclar las dos listas.
-            decoracion.visibles(screenRect, incluirMenores = zoom <= maxZoomForLabels, salida = decoracionVisible)
+            ambientacion.visibles(screenRect, incluirMenores = zoom <= maxZoomForLabels, salida = ambientacionVisible)
             var iDeco = 0
             for (entry in renderEntries) {
-                while (iDeco < decoracionVisible.size && decoracionVisible[iDeco].y > entry.bWorldY) {
-                    dibujarPieza(r.batch, decoracionVisible[iDeco++])
+                while (iDeco < ambientacionVisible.size && ambientacionVisible[iDeco].y > entry.bWorldY) {
+                    dibujarPieza(r.batch, ambientacionVisible[iDeco++])
                 }
                 dibujarEdificio(r.batch, entry, zoom, useSmallScale)
             }
-            while (iDeco < decoracionVisible.size) dibujarPieza(r.batch, decoracionVisible[iDeco++])
+            while (iDeco < ambientacionVisible.size) dibujarPieza(r.batch, ambientacionVisible[iDeco++])
+
+            // ====================== LUZ DE LOS FAROLES (de noche) ======================
+            val noche = cicloDia.noche
+            if (noche > 0.02f && farolesVisibles.size > 0) {
+                r.batch.setBlendFunction(com.badlogic.gdx.graphics.GL20.GL_SRC_ALPHA, com.badlogic.gdx.graphics.GL20.GL_ONE)
+                for (i in 0 until farolesVisibles.size) {
+                    val f = farolesVisibles[i]
+                    // Charco de luz en el suelo y resplandor en la lámpara
+                    r.batch.setColor(1f, 0.82f, 0.45f, 0.45f * noche)
+                    r.batch.draw(haloTexture, f.x - 300f, f.y - 130f, 600f, 300f)
+                    r.batch.setColor(1f, 0.88f, 0.55f, 0.85f * noche)
+                    r.batch.draw(haloTexture, f.x - 110f, f.y + f.alto * 0.86f - 110f, 220f, 220f)
+                }
+                r.batch.setBlendFunction(com.badlogic.gdx.graphics.GL20.GL_SRC_ALPHA, com.badlogic.gdx.graphics.GL20.GL_ONE_MINUS_SRC_ALPHA)
+            }
+            farolesVisibles.clear()
+
+            // ====================== BARRAS DE OBRA ======================
+            r.batch.color = Color.WHITE
+            for (obra in construcciones.enCurso) {
+                val e = renderEntries.find { it.propiedad.id == obra.propId } ?: continue
+                val prog = construcciones.progreso(obra.propId) ?: continue
+                val bw = (e.propiedad.renderW * 0.40f).coerceIn(1400f, 2400f)
+                val bh = 200f
+                val bx = e.bWorldX - bw / 2f
+                val by = e.bWorldY + e.propiedad.renderH * 0.55f
+                if (!isVisible(e.bWorldX, by, bw, bh)) continue
+                barraFondo.draw(r.batch, bx, by, bw, bh)
+                val margen = 26f
+                val relleno = ((bw - margen * 2f) * prog).coerceAtLeast(90f)
+                barraRelleno.draw(r.batch, bx + margen, by + margen, relleno, bh - margen * 2f)
+                // Reloj y segundos restantes a la izquierda de la barra
+                r.batch.color = EstiloVisual.ORO
+                r.batch.draw(estilo.icono("ic_reloj"), bx - 250f, by - 15f, 230f, 230f)
+                r.batch.color = Color.WHITE
+                val escalaFuente = worldFont.data.scaleX
+                worldFont.data.setScale(2.4f)
+                worldFont.color = Color.WHITE
+                glyph.setText(worldFont, "${construcciones.segundosRestantes(obra.propId)}s")
+                worldFont.draw(r.batch, glyph, e.bWorldX - glyph.width / 2f, by + bh / 2f + glyph.height / 2f)
+                worldFont.data.setScale(escalaFuente)
+            }
 
             // ====================== ETIQUETAS (solo si cerca) ======================
             if (drawLabels) {
@@ -1056,6 +1125,7 @@ class GameScreen(game: Main) : BaseScreen(game) {
 
             for (entry in renderEntries) {
                 if (!entry.propiedad.comprada) continue
+                if (construcciones.obra(entry.propiedad.id) != null) continue
                 if (!BuildingIncomeManager.tieneIngresoListo(entry.propiedad.id)) continue
 
                 val bubblePos = calcularPosicionBurbuja(entry)
@@ -1103,8 +1173,9 @@ class GameScreen(game: Main) : BaseScreen(game) {
         r.batch.end()
     }
 
-    private fun dibujarPieza(batch: com.badlogic.gdx.graphics.g2d.Batch, p: DecoracionCampus.Pieza) {
+    private fun dibujarPieza(batch: com.badlogic.gdx.graphics.g2d.Batch, p: AmbientacionCampus.Pieza) {
         batch.draw(p.textura, p.x - p.ancho / 2f, p.y, p.ancho, p.alto)
+        if (p.farol) farolesVisibles.add(p)
     }
 
     private fun dibujarEdificio(
@@ -1139,9 +1210,34 @@ class GameScreen(game: Main) : BaseScreen(game) {
         // Centrar horizontalmente al escalar (usando el centro original bWorldX)
         val drawX = entry.bDrawX + (p.renderW - w) * 0.5f
 
-        if (rivalNivel > 0) batch.setColor(1f, 0.55f, 0.55f, 1f)
+        val luz = cicloDia.tinte
+        val prog = if (rivalNivel == 0) construcciones.progreso(p.id) else null
+        if (prog != null) {
+            // Obra: nivel anterior completo, el nuevo "crece" de abajo hacia arriba, y andamio encima.
+            val anterior = construcciones.obra(p.id)?.nivelAnterior ?: 0
+            if (anterior > 0) texturaNivel(p, anterior)?.let { batch.draw(it, drawX, drawY, w, h) }
+            val srcH = (tex.height * prog).toInt()
+            if (srcH > 0) batch.draw(tex, drawX, drawY, w, h * srcH / tex.height,
+                0, tex.height - srcH, tex.width, srcH, false, false)
+            val aw = w * 0.86f
+            val ah = aw * 420f / 512f * 0.85f
+            batch.draw(andamioTexture, entry.bWorldX - aw / 2f, drawY, aw, ah)
+            return
+        }
+
+        if (rivalNivel > 0) batch.setColor(luz.r, luz.g * 0.55f, luz.b * 0.55f, 1f)
         batch.draw(tex, drawX, drawY, w, h)
-        if (rivalNivel > 0) batch.color = Color.WHITE
+        if (rivalNivel > 0) batch.color = luz
+    }
+
+    /** Textura de un nivel concreto del edificio (cacheada). */
+    private fun texturaNivel(p: Propiedad, nivel: Int): Texture? {
+        val prefix = p.texturePrefix ?: return null
+        val key = "${prefix}lvl$nivel"
+        return buildingTextureCache[key] ?: run {
+            val file = "Mapa/Edificios/$key.png".toInternalFile()
+            (if (file.exists()) Texture(file) else null).also { buildingTextureCache[key] = it }
+        }
     }
 
     /**
@@ -1173,6 +1269,12 @@ class GameScreen(game: Main) : BaseScreen(game) {
             val completados = BuildingIncomeManager.actualizar(delta * cycleTimeController.velocidadActual.multiplicador)
             if (completados.isNotEmpty()) {
                 hudDirty = true
+            }
+            // Las obras avanzan con la velocidad del juego (se detienen en pausa)
+            for (obra in construcciones.actualizar(delta * cycleTimeController.velocidadActual.multiplicador)) {
+                renderEntries.find { it.propiedad.id == obra.propId }?.let { e ->
+                    floatingEffects.add(FloatingRevenueEffect("¡Listo!", e.bWorldX, e.bWorldY + e.propiedad.renderH * 0.75f))
+                }
             }
         }
     }
@@ -1228,10 +1330,14 @@ class GameScreen(game: Main) : BaseScreen(game) {
         val segRestantes = cycleTimeController.segundosRestantes()
         val numCiclo = GameState.ciclosJugados + 1
         val pausado = cycleTimeController.estaPausado
-        if (segRestantes != lastSegundos || numCiclo != lastCiclo || pausado != lastPausado) {
-            lastSegundos = segRestantes; lastCiclo = numCiclo; lastPausado = pausado
+        val fase = cicloDia.fase
+        if (segRestantes != lastSegundos || numCiclo != lastCiclo || pausado != lastPausado || fase != lastFase) {
+            lastSegundos = segRestantes; lastCiclo = numCiclo; lastPausado = pausado; lastFase = fase
+            faseIcon?.drawable = com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable(
+                estilo.icono(if (fase.deNoche) "ic_luna" else "ic_sol"))
+            faseIcon?.color = if (fase.deNoche) Color(0.80f, 0.86f, 1f, 1f) else EstiloVisual.ORO
             cycleTimerLabel?.setText("Ciclo #$numCiclo   0:${segRestantes.toString().padStart(2, '0')}")
-            cycleStateLabel?.setText(if (pausado) "En pausa" else "Ciclo escolar")
+            cycleStateLabel?.setText(if (pausado) "En pausa" else fase.nombre)
         }
         cycleProgressFill?.let { fill ->
             fill.width = cycleBarMaxWidth * cycleTimeController.progreso()
@@ -1273,7 +1379,9 @@ class GameScreen(game: Main) : BaseScreen(game) {
         worldFont.dispose()
         loteTexture.dispose()
         letreroTexture.dispose()
-        decoracion.dispose()
+        andamioTexture.dispose()
+        haloTexture.dispose()
+        ambientacion.dispose()
         estilo.dispose()
         buildingTextureCache.values.forEach { it?.dispose() }
         buildingTextureCache.clear()

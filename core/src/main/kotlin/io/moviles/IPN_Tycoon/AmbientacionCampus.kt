@@ -23,7 +23,7 @@ import kotlin.math.floor
  * ambos ejes); "mundo" son las del render isométrico (x = tx + ty, y = (ty - tx) / 2),
  * igual que las que usa GameScreen para los edificios.
  */
-class DecoracionCampus : Disposable {
+class AmbientacionCampus : Disposable {
 
     class Pieza(
         val textura: Texture,
@@ -34,7 +34,9 @@ class DecoracionCampus : Disposable {
         val ancho: Float,
         val alto: Float,
         /** Detalle menor: se omite con la cámara muy alejada. */
-        val menor: Boolean
+        val menor: Boolean,
+        /** Farol: de noche se le dibuja un resplandor. */
+        val farol: Boolean = false
     )
 
     /** Zona del mundo donde no se coloca nada (terreno de un edificio). */
@@ -51,7 +53,7 @@ class DecoracionCampus : Disposable {
         private set
 
     private fun tex(nombre: String) = texturas.getOrPut(nombre) {
-        Texture(Gdx.files.internal("Mapa/Decoracion/$nombre.png"), true).apply {
+        Texture(Gdx.files.internal("Mapa/Ambientacion/$nombre.png"), true).apply {
             setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear)
         }
     }
@@ -103,7 +105,16 @@ class DecoracionCampus : Disposable {
         // del eje isométrico forma una franja de banqueta con bordes rectos.
         val borde = tex("andador_borde"); val losa = tex("andador")
         for (i in celdasCalle) {
-            val tx = (i % ancho + 0.5f) * CELDA; val ty = (i / ancho + 0.5f) * CELDA
+            val c = i % ancho; val r = i / ancho
+            // En tramos rectos basta una losa de cada tres: los rombos van alineados con la
+            // calle y se traslapan, así la franja se ve igual con mucho menos dibujo.
+            // Cruces, curvas y extremos conservan todas sus losas.
+            val e = esCalle(c + 1, r); val o = esCalle(c - 1, r)
+            val n = esCalle(c, r + 1); val s = esCalle(c, r - 1)
+            val rectaC = e && o && !n && !s
+            val rectaR = n && s && !e && !o
+            if ((rectaC && c % 3 != 0) || (rectaR && r % 3 != 0)) continue
+            val tx = (c + 0.5f) * CELDA; val ty = (r + 0.5f) * CELDA
             val wx = tx + ty + OFFSET_X; val wy = (ty - tx) * 0.5f + OFFSET_Y
             agregarSuelo(cubetasSuelo, Pieza(borde, wx, wy, ANDADOR_W + 28f, (ANDADOR_W + 28f) * 0.5f, menor = false))
             agregarSuelo(cubetasRelleno, Pieza(losa, wx, wy, ANDADOR_W, ANDADOR_W * 0.5f, menor = false))
@@ -164,7 +175,7 @@ class DecoracionCampus : Disposable {
             val tx = cc * CELDA; val ty = rr * CELDA
             val wx = tx + ty + OFFSET_X; val wy = (ty - tx) * 0.5f + OFFSET_Y
             if (!libre(tx, ty, wx, wy)) continue
-            agregar(Pieza(tex("farol"), wx, wy, FAROL_H * 48f / 200f, FAROL_H, menor = true))
+            agregar(Pieza(tex("farol"), wx, wy, FAROL_H * 48f / 200f, FAROL_H, menor = false, farol = true))
             if (frac(hash(c, r) * 2.3f) < 0.45f) {
                 val bx = wx + BANCA_W * 0.75f
                 if (libre(tx, ty, bx, wy)) {
@@ -181,7 +192,7 @@ class DecoracionCampus : Disposable {
 
         // Orden de pintado dentro de cada cubeta: de atrás (y mayor) hacia adelante.
         for (lista in cubetas.values) lista.sort { a, b -> b.y.compareTo(a.y) }
-        Gdx.app.log("DECORACION", "Piezas: $total, losas: ${celdasCalle.size * 2}, " +
+        Gdx.app.log("AMBIENTACION", "Piezas: $total, losas: ${cubetasSuelo.values.sumOf { it.size } * 2} de ${celdasCalle.size} calles, " +
             "${(System.nanoTime() - inicio) / 1_000_000} ms")
     }
 

@@ -7,7 +7,10 @@ import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.graphics.g2d.BitmapFont
 import com.badlogic.gdx.graphics.g2d.NinePatch
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator
+import com.badlogic.gdx.scenes.scene2d.Group
+import com.badlogic.gdx.scenes.scene2d.actions.Actions
 import com.badlogic.gdx.scenes.scene2d.ui.Label
+import com.badlogic.gdx.scenes.scene2d.ui.TextButton
 import com.badlogic.gdx.scenes.scene2d.ui.Skin
 import com.badlogic.gdx.scenes.scene2d.ui.TextField
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton.TextButtonStyle
@@ -16,6 +19,7 @@ import com.badlogic.gdx.scenes.scene2d.utils.NinePatchDrawable
 import com.kotcrab.vis.ui.widget.VisImageButton
 import com.kotcrab.vis.ui.widget.VisTextButton
 import com.kotcrab.vis.ui.widget.VisTextField
+import ktx.scene2d.Scene2DSkin
 
 /**
  * Botones y ventanas del estilo tycoon para todo el juego.
@@ -105,6 +109,44 @@ object EstiloUI {
                 up = null; over = null; down = null; checked = null; focused = null
             }
         }
+    }
+
+    /**
+     * Ajusta los botones de una ventana ajena (como el menú de pausa) sin editar su código.
+     * Esas ventanas tiñen sus botones con `color` (verde = activo, coral = inactivo, dorado…);
+     * sobre un botón verde ese tinte se ve sucio. Aquí el tinte se traduce a la variante
+     * verde o naranja y el color vuelve a blanco. Se revisa cada frame porque la ventana
+     * cambia el tinte al pulsar sus interruptores. "Menu principal" siempre va en naranja.
+     */
+    fun adaptarBotones(raiz: Group) {
+        val skin = Scene2DSkin.defaultSkin
+        val verde = skin.get(TextButtonStyle::class.java)
+        val naranja = skin.get("naranja", TextButtonStyle::class.java)
+        botonesDe(raiz).forEach { boton ->
+            val texto = boton.text.toString().lowercase()
+            val salir = texto.startsWith("menu principal") || texto.startsWith("menú principal")
+            boton.addAction(Actions.forever(Actions.run {
+                val c = boton.color
+                val tenido = c.r < 0.99f || c.g < 0.99f || c.b < 0.99f
+                val deseado = when {
+                    salir -> naranja
+                    !tenido -> boton.style
+                    c.g >= c.r && c.g >= c.b -> verde          // verde: activo
+                    else -> naranja                            // coral, dorado, rojo…
+                }
+                if (boton.style !== deseado) boton.style = deseado
+                if (tenido) boton.color.set(1f, 1f, 1f, c.a)
+            }))
+        }
+    }
+
+    /** Todos los TextButton dentro de [g], a cualquier profundidad. */
+    private fun botonesDe(g: Group, res: MutableList<TextButton> = mutableListOf()): List<TextButton> {
+        for (a in g.children) {
+            if (a is TextButton) res += a
+            if (a is Group) botonesDe(a, res)
+        }
+        return res
     }
 
     // ── Fuente (Fredoka One, OFL: assets/fuentes/OFL-Fredoka.txt) ─────
