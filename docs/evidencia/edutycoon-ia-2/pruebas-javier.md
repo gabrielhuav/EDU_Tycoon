@@ -1,4 +1,4 @@
-# Evidencia de QA — Javier (CP-R12, CP-R14)
+# Evidencia de QA — Javier (CP-R12, CP-R13, CP-R14)
 
 | Campo | Valor |
 |---|---|
@@ -7,7 +7,7 @@
 | Fecha | 04/12/2026 |
 | Operación | Toques, instalación, capturas y log automatizados con `adb` a petición de Javier |
 | Logs | `cp-r14-logcat.txt` (todo el caso, sin cierres) y `cp-r12-logcat.txt` (hasta antes del segundo plano); `adb logcat -s RIVAL GUARDADO AndroidRuntime:E` |
-| Capturas | Fuera del repositorio, nombradas `NN-cp-rXX-descripcion.png` (01–11) |
+| Capturas | Fuera del repositorio, nombradas `NN-cp-rXX-descripcion.png` (01–13) |
 
 ## CP-R12 — Guardar, salir y recargar con Fácil · ✅ Pasa
 
@@ -24,6 +24,23 @@
 
 Alcance de la evidencia: `cp-r12-logcat.txt` termina antes del paso 6 y del regreso no se archivó captura; ese paso se
 comprobó en pantalla y por el PID.
+
+## CP-R13 — Áreas táctiles, contraste y texto ampliado · ❌ No pasa
+
+1. Con la app cerrada, `font_scale` de 1.0 a 2.0 con `adb shell settings put system font_scale 2.0` (`cp-r13-font-scale.txt`).
+2. App abierta → START → Nueva partida (12). El texto del juego se ve igual que con 1.0 (limitación conocida de libGDX,
+   ver CP-R5).
+3. Medidas con densidad 450 (`dp = px × 160 / 450`):
+   - botones «Cancelar» y «Comenzar»: 117 px = **41.6 dp**, por debajo de 48 dp (medido en la captura 12);
+   - filas «Fácil», «Normal» y «Difícil» (descripción de dos líneas): unos 146 px = 52 dp, calculado a partir de la
+     separación entre opciones;
+   - fila «Sin rival» (una línea): unos 117 px = 41.6 dp, calculado a partir de la separación y del alto mínimo del código.
+4. En `DificultadRivalWindow.kt`, `ALTO_MIN_FILA = 52f` son unidades del viewport `ExtendViewport(800, 480)`; en esta
+   pantalla (2400×1080) equivalen a 117 px.
+5. Contraste, con los colores de las capturas: descripción del selector #BFBFBF sobre #252526 = 8.33:1; texto gris del
+   panel #919191 sobre #252526 = 4.86:1. Ambos superan 4.5:1 y se leen bien.
+6. Partida guardada «Fácil» → Menú → «Inteligencia del rival» (13): el panel se ve completo y legible.
+7. App cerrada y `font_scale` restaurado a 1.0. Sin errores de `AndroidRuntime` en el logcat.
 
 ## CP-R14 — Actualizar desde la versión base · ✅ Pasa
 
