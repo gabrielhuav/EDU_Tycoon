@@ -6,8 +6,8 @@
 | APK probado | Base `64559f6` y, encima, `feature/20-rival-difficulty` en `b9263c0`, debug, instalado con `adb install -r` |
 | Fecha | 04/12/2026 |
 | Operación | Toques, instalación, capturas y log automatizados con `adb` a petición de Javier |
-| Logs | `cp-r14-logcat.txt` (todo el caso, sin cierres) y `cp-r12-logcat.txt` (hasta antes del segundo plano); `adb logcat -s RIVAL GUARDADO AndroidRuntime:E` |
-| Capturas | Fuera del repositorio, nombradas `NN-cp-rXX-descripcion.png` (01–13) |
+| Logs | `cp-r14-logcat.txt` (todo el caso, sin cierres) y `cp-r12-logcat.txt` (hasta antes del segundo plano) y `cp-r12-segundo-plano-logcat.txt` (repetición); `adb logcat -s RIVAL GUARDADO AndroidRuntime:E` |
+| Capturas | Fuera del repositorio, nombradas `NN-cp-rXX-descripcion.png` (01–15) |
 
 ## CP-R12 — Guardar, salir y recargar con Fácil · ✅ Pasa
 
@@ -21,9 +21,14 @@
 6. `adb shell input keyevent KEYCODE_HOME` con el panel abierto y regreso a la app varios minutos después (más de 60 s).
    El panel seguía en pantalla con «Fácil», $150K, «Cafetería Nv 1», saldo propio $320K y «Ciclo #8 (27s)»; el proceso
    era el mismo (PID 17213), sin reinicio de la app.
+7. El paso 6 se repitió para archivar evidencia: cargar el slot 2, abrir el panel (14), `KEYCODE_HOME` a las 15:10:30,
+   65 s en segundo plano y regreso (15:11:44). El proceso fue el mismo (PID 32699) y el panel conservó «Fácil», $150K,
+   «Cafetería Nv 1», saldo propio $395.0K y «Ciclo #8 (26s)». El saldo es mayor
+   que en el paso 5 porque la partida siguió recibiendo ingresos de edificios y se guarda sola al salir. La captura 15 se tomó a las 15:16:12, sin cerrar la app,
+   después de quitar el bloqueo táctil que el teléfono puso por inactividad.
 
-Alcance de la evidencia: `cp-r12-logcat.txt` termina antes del paso 6 y del regreso no se archivó captura; ese paso se
-comprobó en pantalla y por el PID.
+Alcance de la evidencia: `cp-r12-logcat.txt` termina antes del paso 6; la repetición del paso 7 está en
+`cp-r12-segundo-plano-logcat.txt` (sin líneas de `RIVAL`, `GUARDADO` ni `AndroidRuntime`) y en las capturas 14–15.
 
 ## CP-R13 — Áreas táctiles, contraste y texto ampliado · ❌ No pasa
 
