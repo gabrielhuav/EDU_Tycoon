@@ -132,7 +132,7 @@ vive en el fork:
 | Campo | Valor |
 |---|---|
 | Dispositivo 1 | Xiaomi 25062PC34G, Android 16 (API 36), físico por USB — probó Jesús, APK `b9263c0`, 03/12/2026 |
-| Dispositivo 2 | Celular físico de Javier por USB — se completa al ejecutar |
+| Dispositivo 2 | Samsung SM-G998U, Android 14 (API 34), físico por USB — operado con `adb` automatizado a petición de Javier, APK `b9263c0`, 04/12/2026 |
 | App base | `64559f6`, 1.3.1 (`versionCode 5`), APK debug |
 | App de la rama | `feature/20-rival-difficulty`, APK debug (SHA probado al ejecutar) |
 | Compilación | JDK 21, `./gradlew android:assembleDebug` |
@@ -169,7 +169,7 @@ vive en el fork:
 | CP-R11 | Regresión | Normal se comporta como antes | 1. Nueva partida en «Normal». 2. Jugar hasta el ciclo 13 sin comprar. 3. Con el panel abierto desde el menú, observar el contador de ciclo. | Los avisos del rival y el fin de partida funcionan igual que en la base (derrota al ciclo 12); el ciclo no avanza mientras el menú y el panel están abiertos | Sin comprar nada: el rival compra Cafetería (c4) y Mac and Cheese (c5), mejora (c6) y ahorra (c7); dos partidas seguidas repitieron la misma secuencia. «Derrota: Tú 0% \| Rival 100%» al terminar el ciclo 12, como en la base. Con el menú abierto el contador se quedó en «Ciclo #8 (26s)» durante 21 s. El panel es no modal como «Estadísticas»: sin el menú detrás el juego sigue corriendo | ✅ Pasa | Jesús | `qa-cp-r9-r11-logcat.txt`, capturas 11–15 |
 | CP-R12 | Navegación y estado | Guardar, salir y recargar | 1. Nueva partida en «Fácil». 2. Guardar en un slot. 3. Menú principal. 4. Cargar el slot. 5. Abrir el panel. 6. Enviar la app a segundo plano 1 min y volver. | El panel sigue diciendo «Fácil»; tras el segundo plano el estado se conserva | | | Javier | |
 | CP-R13 | Accesibilidad | Áreas táctiles, contraste y texto ampliado | 1. Con la app cerrada, poner el texto del sistema al máximo. 2. Abrir la app y el selector de dificultad. 3. Medir en captura la altura de cada opción. 4. Abrir el panel y revisar el contraste del texto. | Opciones de al menos 48 dp, texto legible sobre el fondo. El texto del sistema no cambia el juego (limitación preexistente de libGDX, ver CP-R5) | | | Javier | |
-| CP-R14 | Compatibilidad | Actualizar desde la versión base | 1. Instalar el APK base `64559f6`. 2. Nueva partida, activar el rival, jugar hasta que compre un edificio y guardar. 3. Instalar el APK de la rama encima, sin desinstalar. 4. Cargar la partida y abrir el panel. | El rival conserva dinero y edificios; el panel dice «Normal»; sin cierres | | | Javier | |
+| CP-R14 | Compatibilidad | Actualizar desde la versión base | 1. Instalar el APK base `64559f6`. 2. Nueva partida, activar el rival, jugar hasta que compre un edificio y guardar. 3. Instalar el APK de la rama encima, sin desinstalar. 4. Cargar la partida y abrir el panel. | El rival conserva dinero y edificios; el panel dice «Normal»; sin cierres | Actualizado con `adb install -r` sobre la base. Antes: rival con la Cafetería y $350K (Estadísticas y log). Después, al cargar el slot 1: el panel dice «Normal», conserva $350K y «Cafetería Nv 1», muestra «Sin acciones desde que se abrió la partida» y no hubo cierres | ✅ Pasa | Javier (`adb` automatizado) | `cp-r14-logcat.txt`, `pruebas-javier.md`, capturas 01–07 |
 
 TalkBack no aplica: libGDX dibuja la interfaz en un único lienzo OpenGL y no
 expone sus controles al árbol de accesibilidad de Android (limitación previa a
