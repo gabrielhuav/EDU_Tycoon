@@ -277,3 +277,13 @@ adb logcat -s RIVAL
 ## Uso de asistentes de IA
 
 Para el desarrollo de Edutycoon-IA se utilizó **Claude (Anthropic) a través de Claude Code** como apoyo en la implementación del módulo `rival/`, su integración con el ciclo de juego, las pruebas unitarias y la documentación técnica. El alcance, la validación en dispositivo físico y la revisión del código fueron realizadas por los integrantes del equipo.
+
+### Edutycoon-IA 2 (dificultad y panel del rival)
+
+Se usó **Claude (Anthropic) mediante Claude Code**:
+
+- Jesús lo usó en la implementación de los perfiles de dificultad, el selector, el panel, el formato de guardado v2, las pruebas unitarias, el simulador de balance y la documentación.
+- Jesús también lo usó para automatizar con `adb` la toma de capturas y logs de sus casos CP-R9 a CP-R11.
+- Javier lo usó para compilar y correr las pruebas unitarias, ejecutar CP-R12 y CP-R14 en su celular físico (el agente instaló los APK, operó el juego, tomó capturas y logs con `adb`), redactar su ficha de evidencia y preparar el borrador de su revisión.
+
+Hecho por personas: el alcance y las decisiones (por ejemplo, «Sin rival» por defecto), la revisión del código y la aprobación final de este texto.
