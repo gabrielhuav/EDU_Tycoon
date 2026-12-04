@@ -126,13 +126,30 @@ class DecoracionCampus : Disposable {
             if (!libre(tx, ty, wx, wy)) continue
 
             val tipo = frac(h * 13.3f)
-            if (tipo < 0.14f) {
-                val nombre = if (tipo < 0.05f) "arbusto_flores" else "arbusto"
-                agregar(Pieza(tex(nombre), wx, wy, ARBUSTO_W, ARBUSTO_W * 80f / 120f, menor = true))
-            } else {
-                val escala = 0.85f + frac(h * 5.9f) * 0.35f
-                val nombre = arboles[(frac(h * 11.1f) * arboles.size).toInt().coerceAtMost(arboles.size - 1)]
-                agregar(Pieza(tex(nombre), wx, wy, ARBOL_W * escala, ARBOL_W * escala * 200f / 160f, menor = false))
+            val escala = 0.85f + frac(h * 5.9f) * 0.35f
+            // Zonas de pinar: otro ruido, más lento, decide dónde dominan las coníferas.
+            val pinar = ruido(c0 / 55f + 100f, r0 / 55f + 100f) > 0.68f
+            when {
+                tipo < 0.07f -> {
+                    val nombre = if (tipo < 0.035f) "flores_calidas" else "flores_frias"
+                    agregar(Pieza(tex(nombre), wx, wy, FLORES_W, FLORES_W * 80f / 130f, menor = true))
+                }
+                tipo < 0.16f -> {
+                    val nombre = if (tipo < 0.10f) "arbusto_flores" else "arbusto"
+                    agregar(Pieza(tex(nombre), wx, wy, ARBUSTO_W, ARBUSTO_W * 80f / 120f, menor = true))
+                }
+                pinar || tipo > 0.90f -> {
+                    val nombre = if (frac(h * 17.7f) < 0.5f) "pino" else "pino2"
+                    val w = PINO_W * escala
+                    agregar(Pieza(tex(nombre), wx, wy, w, w * 240f / 150f, menor = false))
+                }
+                tipo > 0.83f -> {
+                    agregar(Pieza(tex("cerezo"), wx, wy, ARBOL_W * escala, ARBOL_W * escala * 200f / 160f, menor = false))
+                }
+                else -> {
+                    val nombre = arboles[(frac(h * 11.1f) * arboles.size).toInt().coerceAtMost(arboles.size - 1)]
+                    agregar(Pieza(tex(nombre), wx, wy, ARBOL_W * escala, ARBOL_W * escala * 200f / 160f, menor = false))
+                }
             }
         }
 
@@ -152,6 +169,12 @@ class DecoracionCampus : Disposable {
                 val bx = wx + BANCA_W * 0.75f
                 if (libre(tx, ty, bx, wy)) {
                     agregar(Pieza(tex("banca"), bx, wy - 6f, BANCA_W, BANCA_W * 80f / 120f, menor = true))
+                    // Macizo de flores junto a la banca
+                    val fx = bx + BANCA_W * 0.95f
+                    if (libre(tx, ty, fx, wy)) {
+                        val nombre = if (frac(hash(r, c) * 3.7f) < 0.5f) "flores_calidas" else "flores_frias"
+                        agregar(Pieza(tex(nombre), fx, wy - 4f, FLORES_W, FLORES_W * 80f / 130f, menor = true))
+                    }
                 }
             }
         }
@@ -233,6 +256,8 @@ class DecoracionCampus : Disposable {
 
         const val ARBOL_W = 320f
         const val ARBUSTO_W = 200f
+        const val PINO_W = 260f
+        const val FLORES_W = 210f
         const val FAROL_H = 340f
         const val BANCA_W = 170f
         /** Ancho del rombo de cada losa de andador (la celda de calle mide 64). */

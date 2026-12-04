@@ -94,6 +94,55 @@ def arbusto(nombre, oscuro, medio, claro, semilla):
     guardar(img, DECO / f"{nombre}.png", w, h)
 
 
+def pino(nombre, oscuro, medio, claro):
+    """Conífera en capas: triángulos apilados con lado iluminado y lado en sombra."""
+    w, h = 150, 240
+    img = lienzo(w, h)
+    d = ImageDraw.Draw(img)
+    cx, base = w / 2, h - 14
+    sombra_suelo(img, cx + 6, base + 2, 40, 12)
+    d.rectangle([(cx - 9) * SS, (base - 40) * SS, (cx + 9) * SS, (base + 2) * SS], fill=CONTORNO)
+    d.rectangle([(cx - 7) * SS, (base - 40) * SS, cx * SS, base * SS], fill=(120, 80, 48, 255))
+    d.rectangle([cx * SS, (base - 40) * SS, (cx + 7) * SS, base * SS], fill=(90, 58, 34, 255))
+    # capas de abajo (anchas) hacia arriba (angostas)
+    capas = [(base - 24, 62, 70), (base - 76, 50, 62), (base - 122, 38, 54), (base - 162, 26, 46)]
+    for y_base, semi, alto in capas:
+        y_top = y_base - alto
+        d.polygon([((cx - semi - 4) * SS, (y_base + 3) * SS), (cx * SS, (y_top - 5) * SS),
+                   ((cx + semi + 4) * SS, (y_base + 3) * SS)], fill=CONTORNO)
+        d.polygon([((cx - semi) * SS, y_base * SS), (cx * SS, y_top * SS), (cx * SS, y_base * SS)], fill=medio)
+        d.polygon([(cx * SS, y_top * SS), ((cx + semi) * SS, y_base * SS), (cx * SS, y_base * SS)], fill=oscuro)
+        # brillo en el borde izquierdo
+        d.polygon([((cx - semi * 0.55) * SS, (y_base - alto * 0.35) * SS), (cx * SS, (y_top + 4) * SS),
+                   ((cx - semi * 0.15) * SS, (y_base - alto * 0.30) * SS)], fill=claro)
+    guardar(img, DECO / f"{nombre}.png", w, h)
+
+
+def flores(nombre, colores, semilla):
+    """Macizo de flores: matorral bajo con florecitas de colores."""
+    w, h = 130, 80
+    img = lienzo(w, h)
+    d = ImageDraw.Draw(img)
+    rnd = random.Random(semilla)
+    cx, cy = w / 2, h - 30
+    sombra_suelo(img, cx + 4, h - 14, 52, 10)
+    bolas = [(-36 + i * 12 + rnd.uniform(-3, 3), rnd.uniform(-5, 5), rnd.uniform(13, 17)) for i in range(7)]
+    for dx, dy, r in bolas:
+        elipse(d, cx + dx, cy + dy, r + 3, r * 0.8 + 3, CONTORNO)
+    for dx, dy, r in bolas:
+        elipse(d, cx + dx, cy + dy, r, r * 0.8, (62, 128, 50, 255))
+        elipse(d, cx + dx - r * 0.25, cy + dy - r * 0.25, r * 0.6, r * 0.45, (96, 164, 70, 255))
+    for _ in range(18):
+        bx, by, br = bolas[rnd.randrange(len(bolas))]  # cada flor sobre una mata
+        fx, fy = cx + bx + rnd.uniform(-br, br) * 0.6, cy + by + rnd.uniform(-br, br * 0.3) * 0.6
+        color = colores[rnd.randrange(len(colores))]
+        for a in range(5):  # cinco pétalos
+            ang = a * 2 * math.pi / 5
+            elipse(d, fx + 3.4 * math.cos(ang), fy + 3.4 * math.sin(ang), 2.8, 2.8, color)
+        elipse(d, fx, fy, 2, 2, (255, 226, 90, 255))
+    guardar(img, DECO / f"{nombre}.png", w, h)
+
+
 # ── Mobiliario ────────────────────────────────────────────────────────
 def farol():
     w, h = 48, 200
@@ -278,6 +327,11 @@ if __name__ == "__main__":
     arbol("arbol_verde", *verde, semilla=1)
     arbol("arbol_verde2", (44, 100, 52, 255), (70, 138, 70, 255), (118, 178, 96, 255), semilla=2)
     arbol("arbol_otono", (168, 76, 34, 255), (214, 112, 46, 255), (244, 168, 82, 255), semilla=3)
+    arbol("cerezo", (206, 102, 146, 255), (238, 146, 182, 255), (255, 206, 224, 255), semilla=6)
+    pino("pino", (32, 92, 62, 255), (52, 124, 80, 255), (104, 170, 112, 255))
+    pino("pino2", (40, 100, 56, 255), (64, 136, 72, 255), (122, 182, 100, 255))
+    flores("flores_calidas", [(232, 70, 70, 255), (250, 200, 60, 255), (255, 140, 60, 255)], semilla=7)
+    flores("flores_frias", [(160, 100, 220, 255), (255, 255, 255, 255), (240, 120, 170, 255)], semilla=8)
     arbusto("arbusto", *verde, semilla=4)
     arbusto("arbusto_flores", (52, 112, 46, 255), (82, 150, 62, 255), (238, 128, 150, 255), semilla=5)
     farol()

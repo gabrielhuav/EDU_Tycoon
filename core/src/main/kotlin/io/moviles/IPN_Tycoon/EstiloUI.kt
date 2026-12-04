@@ -181,6 +181,37 @@ object EstiloUI {
         }
     }
 
+    // ── Piezas del cuadro de diálogo ──────────────────────────────────
+
+    /** Caja azul noche con contorno oscuro y filo claro, como el cuerpo de las ventanas. */
+    fun panelDialogo(): NinePatchDrawable = cache.getOrPut("dialogo") {
+        val r = 14
+        val lado = r * 2 + 8
+        val pm = Pixmap(lado, lado, Pixmap.Format.RGBA8888)
+        pm.blending = Pixmap.Blending.None
+        redondeado(pm, 0, 0, lado, lado, r, CONTORNO)
+        redondeado(pm, 3, 3, lado - 6, lado - 6, r - 3, Color.valueOf("3a4470"))
+        redondeado(pm, 5, 5, lado - 10, lado - 10, r - 5, Color.valueOf("1f2540"))
+        NinePatchDrawable(NinePatch(textura(pm), r, r, r, r))
+    }
+
+    /** Placa verde con relieve (la del nombre de quien habla). */
+    fun placa(): NinePatchDrawable = fondoBoton(VERDE, VERDE_BRILLO, VERDE_LABIO, presionado = false)
+
+    /** Campo de texto claro con borde verde. */
+    fun campoTexto(): NinePatchDrawable = cache.getOrPut("campo") {
+        val r = 12
+        val lado = r * 2 + 6
+        val pm = Pixmap(lado, lado, Pixmap.Format.RGBA8888)
+        pm.blending = Pixmap.Blending.None
+        redondeado(pm, 0, 0, lado, lado, r, CONTORNO)
+        redondeado(pm, 3, 3, lado - 6, lado - 6, r - 3, VERDE)
+        redondeado(pm, 6, 6, lado - 12, lado - 12, r - 6, Color.valueOf("fbfaf4"))
+        NinePatchDrawable(NinePatch(textura(pm), r, r, r, r)).apply {
+            leftWidth = 16f; rightWidth = 16f; topHeight = 10f; bottomHeight = 10f
+        }
+    }
+
     // ── Generación de 9-patches ───────────────────────────────────────
 
     private const val RADIO = 12
