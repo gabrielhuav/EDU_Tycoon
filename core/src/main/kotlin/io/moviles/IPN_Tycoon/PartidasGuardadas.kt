@@ -79,13 +79,15 @@ class PartidasGuardadas(game: Main) : BaseScreen(game) {
     private fun buildUI() {
         stage.clear()
 
-        val drawable = NinePatchDrawable(NinePatch(buttonTexture, 4, 4, 4, 4))
+        val isVice = io.moviles.IPN_Tycoon.theme.ThemeManager.isViceCity
+        val baseBtnTex = if (isVice) io.moviles.IPN_Tycoon.theme.ViceThemeUi.getViceButtonTexture() else buttonTexture
+        val drawable = NinePatchDrawable(NinePatch(baseBtnTex, 4, 4, 4, 4))
 
         val btnStyle = TextButtonStyle().apply {
             font = titleFont
             up   = drawable
-            over = drawable.tint(Color.valueOf("d1e8b2"))
-            down = drawable.tint(Color.valueOf("a0a0a0"))
+            over = drawable.tint(Color.valueOf(if (isVice) "FF9B55" else "d1e8b2"))
+            down = drawable.tint(Color.valueOf(if (isVice) "7B208F" else "a0a0a0"))
         }
 
         val borrarStyle = TextButtonStyle().apply {
@@ -99,8 +101,8 @@ class PartidasGuardadas(game: Main) : BaseScreen(game) {
         val volverStyle = TextButtonStyle().apply {
             font = volverFont
             up   = drawable
-            over = drawable.tint(Color.valueOf("d1e8b2"))
-            down = drawable.tint(Color.valueOf("a0a0a0"))
+            over = drawable.tint(Color.valueOf(if (isVice) "FF9B55" else "d1e8b2"))
+            down = drawable.tint(Color.valueOf(if (isVice) "7B208F" else "a0a0a0"))
         }
 
         val infoStyle = Label.LabelStyle(infoFont, Color.WHITE)
@@ -112,6 +114,14 @@ class PartidasGuardadas(game: Main) : BaseScreen(game) {
                 image(backgroundTexture) {
                     setScaling(Scaling.fill)
                     setAlign(Align.center)
+                }
+
+                if (isVice) {
+                    image(io.moviles.IPN_Tycoon.theme.ViceThemeUi.getViceGradientTexture()) {
+                        setScaling(Scaling.fill)
+                        setAlign(Align.center)
+                        color.a = 0.55f
+                    }
                 }
 
                 table {

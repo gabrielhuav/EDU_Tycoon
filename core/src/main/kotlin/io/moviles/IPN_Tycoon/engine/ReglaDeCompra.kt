@@ -62,8 +62,18 @@ object ReglaDeCompra {
                 // Con el rival apagado se puede comprar un edificio suyo: deja de ser del
                 // rival para que no tenga dos dueños al volver a encenderlo.
                 RivalState.edificios.remove(propiedad.id)
+                CoinHistoryManager.registrar(
+                    concepto = "Compra: ${propiedad.nombre}",
+                    monto = -resultado.costo,
+                    tipo = TipoMovimientoMoneda.COMPRA
+                )
             } else {
                 propiedad.nivel++
+                CoinHistoryManager.registrar(
+                    concepto = "Mejora Nvl ${propiedad.nivel}: ${propiedad.nombre}",
+                    monto = -resultado.costo,
+                    tipo = TipoMovimientoMoneda.MEJORA
+                )
             }
         }
         return resultado

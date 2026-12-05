@@ -60,15 +60,19 @@ class SeleccionPartida(game: Main) : BaseScreen(game) {
 
     override fun show() {
         super.show()
+        stage.clear()
         io.moviles.IPN_Tycoon.engine.AudioManager.iniciarMusicaAmbiental()
+        pixelFont?.dispose()
         pixelFont = generatePixelFont(24)
 
-        val drawable = NinePatchDrawable(NinePatch(buttonTexture, 4, 4, 4, 4))
+        val isVice = io.moviles.IPN_Tycoon.theme.ThemeManager.isViceCity
+        val baseBtnTex = if (isVice) io.moviles.IPN_Tycoon.theme.ViceThemeUi.getViceButtonTexture() else buttonTexture
+        val drawable = NinePatchDrawable(NinePatch(baseBtnTex, 4, 4, 4, 4))
         val customButtonStyle = TextButtonStyle().apply {
             font = pixelFont
             up   = drawable
-            over = drawable.tint(Color.valueOf("d1e8b2"))
-            down = drawable.tint(Color.valueOf("a0a0a0"))
+            over = drawable.tint(Color.valueOf(if (isVice) "FF9B55" else "d1e8b2"))
+            down = drawable.tint(Color.valueOf(if (isVice) "7B208F" else "a0a0a0"))
         }
 
         stage.actors {
@@ -78,6 +82,14 @@ class SeleccionPartida(game: Main) : BaseScreen(game) {
                 image(backgroundTexture) {
                     setScaling(Scaling.fill)
                     setAlign(Align.center)
+                }
+
+                if (isVice) {
+                    image(io.moviles.IPN_Tycoon.theme.ViceThemeUi.getViceGradientTexture()) {
+                        setScaling(Scaling.fill)
+                        setAlign(Align.center)
+                        color.a = 0.52f
+                    }
                 }
 
                 table {

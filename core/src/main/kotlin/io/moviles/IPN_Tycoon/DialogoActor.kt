@@ -188,8 +188,27 @@ class DialogoActor(
         this.indiceActual = 0
         this.contadorInputs = 0
         this.isVisible = true
+        aplicarTemaActual()
         actualizarPosicionesLayout()
         actualizarContenido()
+    }
+
+    /** Actualiza los colores de la caja de diálogo según el tema activo (IPN o Vice City). */
+    fun aplicarTemaActual() {
+        val p = io.moviles.IPN_Tycoon.theme.ThemeManager.palette
+        val isVice = io.moviles.IPN_Tycoon.theme.ThemeManager.isViceCity
+        fondoBordeGuinda.color = Color.valueOf(p.dialogBorder)
+        fondoBlancoInterno.color = Color.valueOf(p.dialogBg)
+        labelNombre.style = Label.LabelStyle(
+            font,
+            if (isVice) Color.valueOf(p.warmYellow) else Color.valueOf(p.dialogText)
+        )
+        labelTexto.style = Label.LabelStyle(font, Color.valueOf(p.dialogText))
+        labelPromptInput.style = Label.LabelStyle(
+            font,
+            if (isVice) Color.valueOf(p.warmYellow) else Color.WHITE
+        )
+        fondoInput.color = if (isVice) Color.valueOf(p.deepViolet) else Color.valueOf("F5F5F5")
     }
 
     private fun actualizarContenido() {

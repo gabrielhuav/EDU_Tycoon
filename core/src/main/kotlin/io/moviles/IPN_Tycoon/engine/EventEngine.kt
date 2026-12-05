@@ -123,8 +123,23 @@ class EventEngine(
 
     private fun aplicarEfecto(evento: GameEvent) {
         when (val efecto = evento.efecto) {
-            is EventoEfecto.Gasto   -> GameState.gastar(efecto.cantidad)
-            is EventoEfecto.Ingreso -> GameState.acreditar(efecto.cantidad)
+            is EventoEfecto.Gasto   -> {
+                if (GameState.gastar(efecto.cantidad)) {
+                    CoinHistoryManager.registrar(
+                        concepto = "Evento: ${evento.titulo}",
+                        monto = -efecto.cantidad,
+                        tipo = TipoMovimientoMoneda.EVENTO
+                    )
+                }
+            }
+            is EventoEfecto.Ingreso -> {
+                GameState.acreditar(efecto.cantidad)
+                CoinHistoryManager.registrar(
+                    concepto = "Evento: ${evento.titulo}",
+                    monto = efecto.cantidad,
+                    tipo = TipoMovimientoMoneda.EVENTO
+                )
+            }
         }
     }
 }

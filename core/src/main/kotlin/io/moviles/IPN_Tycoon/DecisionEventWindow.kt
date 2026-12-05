@@ -50,6 +50,7 @@ class DecisionEventWindow(
             }
         }).pad(18f)
 
+        io.moviles.IPN_Tycoon.theme.ViceThemeUi.estilizarVentana(this)
         pack()
         centerWindow()
     }
