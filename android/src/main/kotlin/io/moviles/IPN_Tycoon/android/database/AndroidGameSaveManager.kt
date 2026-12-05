@@ -75,7 +75,10 @@ class AndroidGameSaveManager(
                 null
             }
             Gdx.app.postRunnable {
-                if (entity != null) aplicarPartida(entity)
+                if (entity != null) {
+                    aplicarPartida(entity)
+                    io.moviles.IPN_Tycoon.engine.CoinHistoryManager.reiniciar(entity.dinero)
+                }
                 onDone(entity != null)
             }
         }

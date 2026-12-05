@@ -70,8 +70,23 @@ class DecisionEngine(
         if (!puedeElegir(opcion)) return false
 
         when {
-            opcion.dinero > 0 -> GameState.acreditar(opcion.dinero)
-            opcion.dinero < 0 -> GameState.gastar(-opcion.dinero)
+            opcion.dinero > 0 -> {
+                GameState.acreditar(opcion.dinero)
+                CoinHistoryManager.registrar(
+                    concepto = "Decisión: ${evento.titulo}",
+                    monto = opcion.dinero,
+                    tipo = TipoMovimientoMoneda.DECISION
+                )
+            }
+            opcion.dinero < 0 -> {
+                if (GameState.gastar(-opcion.dinero)) {
+                    CoinHistoryManager.registrar(
+                        concepto = "Decisión: ${evento.titulo}",
+                        monto = opcion.dinero,
+                        tipo = TipoMovimientoMoneda.DECISION
+                    )
+                }
+            }
         }
         GameState.ajustarReputacion(opcion.reputacion)
         pendiente = null
