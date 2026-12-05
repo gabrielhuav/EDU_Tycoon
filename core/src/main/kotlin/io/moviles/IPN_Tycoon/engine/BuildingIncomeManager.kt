@@ -18,6 +18,8 @@ import io.moviles.IPN_Tycoon.rival.MercadoAlumnos
  */
 object BuildingIncomeManager {
 
+    const val INGRESO_POR_ALUMNO: Long = MercadoAlumnos.INGRESO_POR_ALUMNO
+
     data class EstadoEdificio(
         val propiedadId: String,
         var tiempoAcumulado: Float = 0f,
@@ -139,6 +141,12 @@ object BuildingIncomeManager {
 
         val monto = estado.gananciasListas
         GameState.acreditar(monto)
+        val nombrePropiedad = PropiedadRepository.getPropiedad(propiedadId)?.nombre ?: propiedadId
+        CoinHistoryManager.registrar(
+            concepto = "Recolección: $nombrePropiedad",
+            monto = monto,
+            tipo = TipoMovimientoMoneda.RECOLECCION
+        )
         estado.gananciasListas = 0L
         estado.listoParaRecolectar = false
         estado.tiempoAcumulado = 0f

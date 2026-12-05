@@ -25,8 +25,8 @@ data class Propiedad(
 
 object PropiedadRepository {
 
-    /** Multiplicador global de tamaño de sprite en el mapa. */
-    private const val ESCALA = 1.1f
+    /** Multiplicador global de tamaño de sprite en el mapa (ampliado estilo Los Sims 3). */
+    private const val ESCALA = 1.42f
 
     val propiedades = mapOf(
 

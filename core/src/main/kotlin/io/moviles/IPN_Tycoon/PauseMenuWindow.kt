@@ -68,6 +68,7 @@ class PauseMenuWindow(
             }
         }).pad(20f).minWidth(280f)
 
+        io.moviles.IPN_Tycoon.theme.ViceThemeUi.estilizarVentana(this)
         pack()
         centerWindow()
     }
@@ -130,6 +131,7 @@ class StatsWindow : VisWindow("Estadísticas") {
 
         }).pad(20f).minWidth(260f)
 
+        io.moviles.IPN_Tycoon.theme.ViceThemeUi.estilizarVentana(this)
         pack()
         centerWindow()
     }

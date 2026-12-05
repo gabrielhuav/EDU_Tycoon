@@ -43,6 +43,7 @@ class SaveSelectionWindow(
 
         }).pad(10f)
 
+        io.moviles.IPN_Tycoon.theme.ViceThemeUi.estilizarVentana(this)
         pack()
         centerWindow()
     }

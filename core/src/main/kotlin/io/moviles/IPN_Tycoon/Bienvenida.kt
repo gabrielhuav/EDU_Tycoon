@@ -68,15 +68,18 @@ class Bienvenida(game: Main) : BaseScreen(game) {
 
     override fun show() {
         super.show()
+        stage.clear()
+        pixelFont?.dispose()
         pixelFont = generatePixelFont()
 
-        // --- STYLES ---
-        val pixelDrawable = NinePatchDrawable(NinePatch(pixelTexture, 5, 5, 5, 5))
+        val isVice = io.moviles.IPN_Tycoon.theme.ThemeManager.isViceCity
+        val baseBtnTex = if (isVice) io.moviles.IPN_Tycoon.theme.ViceThemeUi.getViceButtonTexture() else pixelTexture
+        val pixelDrawable = NinePatchDrawable(NinePatch(baseBtnTex, 5, 5, 5, 5))
         val pixelButtonStyle = TextButtonStyle().apply {
             font = pixelFont
             up = pixelDrawable
-            over = pixelDrawable.tint(Color.valueOf("d1e8b2"))
-            down = pixelDrawable.tint(Color.valueOf("a0a0a0"))
+            over = pixelDrawable.tint(Color.valueOf(if (isVice) "FF9B55" else "d1e8b2"))
+            down = pixelDrawable.tint(Color.valueOf(if (isVice) "7B208F" else "a0a0a0"))
         }
 
         // --- UI LAYOUT ---
@@ -85,6 +88,12 @@ class Bienvenida(game: Main) : BaseScreen(game) {
                 setFillParent(true)
                 backgroundTexture?.let {
                     image(it) { setScaling(Scaling.fill) }
+                }
+                if (isVice) {
+                    image(io.moviles.IPN_Tycoon.theme.ViceThemeUi.getViceGradientTexture()) {
+                        setScaling(Scaling.fill)
+                        color.a = 0.48f
+                    }
                 }
                 table {
                     setFillParent(true)
