@@ -175,7 +175,6 @@ class PartidasGuardadas(game: Main) : BaseScreen(game) {
                     style = borrarStyle
                     onChange {
                         game.saveManager.eliminarSlot(slotNum) {
-                            ProgresoAdministrador.borrar(slotNum)
                             loadSlots()
                         }
                     }
@@ -196,13 +195,15 @@ class PartidasGuardadas(game: Main) : BaseScreen(game) {
 
         if (currentData != null) {
             game.saveManager.cargarPartida(slotNum) { ok ->
-                if (ok) { ProgresoAdministrador.cargar(slotNum); gameScreen.modoCarga = true; game.setScreen<GameScreen>() }
+                if (ok) { gameScreen.modoCarga = true; game.setScreen<GameScreen>() }
             }
         } else {
-            GameState.reset(GameState.presupuestoNuevaPartida()); GameState.slotActual = slotNum
-            PropiedadRepository.resetProgress()
-            gameScreen.modoCarga = false
-            game.setScreen<GameScreen>()
+            // Slot vacío: partida nueva, primero se elige la dificultad del rival.
+            DificultadRivalWindow { opcion ->
+                NuevaPartida.iniciar(opcion, slot = slotNum)
+                gameScreen.modoCarga = false
+                game.setScreen<GameScreen>()
+            }.show(stage)
         }
     }
 

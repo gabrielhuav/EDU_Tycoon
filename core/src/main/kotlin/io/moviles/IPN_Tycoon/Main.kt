@@ -9,6 +9,7 @@ import ktx.scene2d.Scene2DSkin
 class Main(val saveManager: GameSaveManager, val modoPruebasAndroid: Boolean = false) : KtxGame<KtxScreen>() {
     override fun create() {
         KtxAsync.initiate()
+        Configuracion.cargar()
         VisUI.load()
         Scene2DSkin.defaultSkin = VisUI.getSkin()
 
@@ -22,6 +23,7 @@ class Main(val saveManager: GameSaveManager, val modoPruebasAndroid: Boolean = f
 
     override fun dispose() {
         super.dispose()
+        io.moviles.IPN_Tycoon.engine.AudioManager.dispose()
         VisUI.dispose()
     }
 }

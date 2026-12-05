@@ -92,7 +92,6 @@ class SaveSelectionWindow(
                         game.saveManager.guardar(slotNum) { ok ->
                             if (ok) {
                                 GameState.slotActual = slotNum
-                                ProgresoAdministrador.guardar(slotNum) // EDU_PASO4_MAIN_V1
                                 onSaveComplete(true)
                                 this@SaveSelectionWindow.remove()
                             } else {

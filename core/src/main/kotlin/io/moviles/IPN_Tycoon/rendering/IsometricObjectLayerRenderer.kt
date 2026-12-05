@@ -38,7 +38,9 @@ class IsometricObjectLayerRenderer(private val map: TiledMap) {
         val flipX: Boolean,
         val flipY: Boolean,
         val sortY: Float,
-        val sortIndex: Int
+        val sortIndex: Int,
+        /** Color con que se multiplica la textura; el rival usa un tono rojizo. */
+        val tint: Color = Color.WHITE
     )
 
     private data class DrawEntry(
@@ -58,7 +60,8 @@ class IsometricObjectLayerRenderer(private val map: TiledMap) {
         val bottom: Float,
         val right: Float,
         val top: Float,
-        val propiedadId: String? = null
+        val propiedadId: String? = null,
+        val tint: Color = Color.WHITE
     )
 
     private val cachedLayers = HashMap<String, List<DrawEntry>>()
@@ -100,7 +103,8 @@ class IsometricObjectLayerRenderer(private val map: TiledMap) {
         rotation: Float,
         sortY: Float,
         sortIndex: Int,
-        propiedadId: String? = null
+        propiedadId: String? = null,
+        tint: Color = Color.WHITE
     ): DrawEntry {
         val x = worldX - originX
         val y = worldY - originY
@@ -123,7 +127,7 @@ class IsometricObjectLayerRenderer(private val map: TiledMap) {
         }
         return DrawEntry(region, x, y, originX, originY, width, height,
             scaleX, scaleY, rotation, sortY, sortIndex, minX, minY, maxX, maxY,
-            propiedadId)
+            propiedadId, tint)
     }
 
     private fun prepareLayer(name: String): List<DrawEntry> {
@@ -189,7 +193,7 @@ class IsometricObjectLayerRenderer(private val map: TiledMap) {
             createEntry(region, sprite.worldX, sprite.worldY,
                 w * 0.5f, 0f, w, h,
                 sprite.width / w, sprite.height / h,
-                sprite.rotation, sprite.sortY, sprite.sortIndex, sprite.id)
+                sprite.rotation, sprite.sortY, sprite.sortIndex, sprite.id, sprite.tint)
         }
         combinedBuildings = null
     }
@@ -228,10 +232,13 @@ class IsometricObjectLayerRenderer(private val map: TiledMap) {
                 for (e in getLayerEntries(name)) {
                     if (e.right < left || e.left > right || e.top < bottom || e.bottom > top) continue
                     val focus = e.propiedadId != null && e.propiedadId == interiorFocusId
-                    if (focus) batch.setColor(1f, 1f, 1f, 0.42f)
+                    val tinted = e.tint !== Color.WHITE
+                    if (focus || tinted) {
+                        batch.setColor(e.tint.r, e.tint.g, e.tint.b, if (focus) 0.42f else e.tint.a)
+                    }
                     batch.draw(e.region, e.x, e.y, e.originX, e.originY,
                         e.width, e.height, e.scaleX, e.scaleY, e.rotation)
-                    if (focus) batch.setColor(1f, 1f, 1f, 1f)
+                    if (focus || tinted) batch.setColor(1f, 1f, 1f, 1f)
                     drawCount++
                 }
                 // Tiled mantiene Arboles_arbustos y Edificios por encima de Camino.

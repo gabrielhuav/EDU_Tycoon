@@ -23,7 +23,6 @@ class PauseMenuWindow(
             saveBtn.onChange {
                 if (GameState.slotActual == 0) {
                     SaveSelectionWindow(game) { ok ->
-                        if (ok) ProgresoAdministrador.guardar(GameState.slotActual)
                         saveBtn.setText(if (ok) "Guardado correctamente" else "Error al guardar")
                     }.show(stage)
                     return@onChange
@@ -32,7 +31,6 @@ class PauseMenuWindow(
                 saveBtn.isDisabled = true
                 saveBtn.setText("Guardando...")
                 game.saveManager.guardar(GameState.slotActual) { ok ->
-                    if (ok) ProgresoAdministrador.guardar(GameState.slotActual)
                     saveBtn.setText(if (ok) "Guardado correctamente" else "Error al guardar")
                     saveBtn.isDisabled = false
                 }
@@ -44,10 +42,26 @@ class PauseMenuWindow(
             }
             row()
 
-            val audioBtn = textButton(audioLabel()) {}
+            val audioBtn = textButton(io.moviles.IPN_Tycoon.engine.AudioManager.obtenerTextoBoton()) {
+                color = io.moviles.IPN_Tycoon.engine.AudioManager.obtenerColorBoton()
+            }
             audioBtn.onChange {
-                GameState.musicaActiva = !GameState.musicaActiva
-                audioBtn.setText(audioLabel())
+                io.moviles.IPN_Tycoon.engine.AudioManager.alternarAudio()
+                audioBtn.setText(io.moviles.IPN_Tycoon.engine.AudioManager.obtenerTextoBoton())
+                audioBtn.color = io.moviles.IPN_Tycoon.engine.AudioManager.obtenerColorBoton()
+            }
+            row()
+
+            val rivalBtn = textButton(rivalLabel()) { color = rivalColor() }
+            rivalBtn.onChange {
+                Configuracion.rivalActivo = !Configuracion.rivalActivo
+                rivalBtn.setText(rivalLabel())
+                rivalBtn.color = rivalColor()
+            }
+            row()
+
+            textButton("Inteligencia del rival") {
+                onChange { RivalIAWindow().show(stage) }
             }
             row()
 
@@ -63,8 +77,12 @@ class PauseMenuWindow(
         centerWindow()
     }
 
-    private fun audioLabel() =
-        if (GameState.musicaActiva) "Audio: ON" else "Audio: OFF"
+    // Mismo estilo que el botón de audio.
+    private fun rivalLabel() =
+        if (Configuracion.rivalActivo) "Instituto Rival: ACTIVADO" else "Instituto Rival: DESACTIVADO"
+
+    private fun rivalColor(): Color =
+        if (Configuracion.rivalActivo) Color.GREEN else Color.CORAL
 
     fun show(stage: Stage) { stage.addActor(this) }
 }
@@ -77,9 +95,7 @@ class StatsWindow : VisWindow("Estadísticas") {
         closeOnEscape()
         isModal = false
 
-        val edificios     = PropiedadRepository.propiedades.values.count { it.comprada }
-        val alumnos       = PropiedadRepository.propiedades.values
-            .filter { it.comprada }.sumOf { it.baseAlumnos * it.nivel }
+        val st = StatsEscuela.calcular()
 
         add(scene2d.table {
 
@@ -88,19 +104,33 @@ class StatsWindow : VisWindow("Estadísticas") {
             row()
 
             label("Edificios:") { color = Color.CYAN }.cell(padRight = 10f, padBottom = 8f)
-            label("$edificios comprados").cell(padBottom = 8f)
+            label("${st.edificios} comprados").cell(padBottom = 8f)
             row()
 
             label("Alumnos:") { color = Color.GREEN }.cell(padRight = 10f, padBottom = 8f)
-            label("$alumnos").cell(padBottom = 8f)
+            label("${st.alumnos}").cell(padBottom = 8f)
+            row()
+
+            label("Ingresos/ciclo:") { color = Color.YELLOW }.cell(padRight = 10f, padBottom = 8f)
+            label("\$${fmt(st.ingresosCiclo)}").cell(padBottom = 8f)
             row()
 
             label("Conocimiento:") { color = Color.YELLOW }.cell(padRight = 10f, padBottom = 8f)
             label("Nivel ${ProgresoAdministrador.nivelConocimiento} (${ProgresoAdministrador.experiencia} XP)").cell(padBottom = 8f)
             row()
             label("Energía / Salud:") { color = Color.GREEN }.cell(padRight = 10f, padBottom = 8f)
-            label("${ProgresoAdministrador.energia}/20 · ${ProgresoAdministrador.salud}/100").cell(padBottom = 8f)
+            label("${ProgresoAdministrador.energia}/${ProgresoAdministrador.ENERGIA_MAX} · ${ProgresoAdministrador.salud}/${ProgresoAdministrador.SALUD_MAX}").cell(padBottom = 8f)
             row()
+
+            if (Configuracion.rivalActivo) {
+                label("Mercado:") { color = Color.ORANGE }.cell(padRight = 10f, padBottom = 8f)
+                label("Tú ${st.cuotaJugadorPct}% | Rival ${st.cuotaRivalPct}%").cell(padBottom = 8f)
+                row()
+
+                label("Rival:") { color = Color.SALMON }.cell(padRight = 10f, padBottom = 8f)
+                label("${st.edificiosRival} edif. | \$${fmt(st.dineroRival)}").cell(padBottom = 8f)
+                row()
+            }
 
             label("Ciclos:") { color = Color.LIGHT_GRAY }.cell(padRight = 10f, padBottom = 8f)
             label("${GameState.ciclosJugados}").cell(padBottom = 8f)

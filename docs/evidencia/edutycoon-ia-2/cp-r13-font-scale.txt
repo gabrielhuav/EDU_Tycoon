@@ -1,0 +1,7 @@
+font_scale original: 1.0
+font_scale durante la prueba (con la app cerrada, via adb): 2.0
+Physical density: 450
+Physical size: 1440x3200
+Override size: 1080x2400
+font_scale restaurado (con la app cerrada): 1.0
+logcat AndroidRuntime:E durante el caso: sin errores

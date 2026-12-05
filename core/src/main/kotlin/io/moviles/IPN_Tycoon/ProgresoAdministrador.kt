@@ -1,12 +1,23 @@
 package io.moviles.IPN_Tycoon
 
-import com.badlogic.gdx.Gdx
-
-/** Paso 4: progreso, necesidades y recompensas; no altera niveles visuales de edificio. */
+/**
+ * Progreso del administrador: conocimiento (experiencia), energía, salud y retos
+ * superados por edificio. No altera los niveles visuales de los edificios.
+ *
+ * Se guarda con la partida en Room (columna `progresoJson`, ver [serializar]).
+ * No depende de libGDX, así que se puede probar con pruebas unitarias.
+ */
 object ProgresoAdministrador {
     const val ENERGIA_MAX = 20
     const val SALUD_MAX = 100
     const val RETOS_POR_EDIFICIO = 5
+
+    /** Energía que cuesta fallar un reto. */
+    const val COSTO_ERROR = 2
+
+    /** Segundos de juego sin comer que cuestan [SALUD_POR_HAMBRE] de salud. */
+    const val SEGUNDOS_POR_HAMBRE = 60f
+    const val SALUD_POR_HAMBRE = 5
 
     var experiencia: Int = 0
         private set
@@ -18,7 +29,10 @@ object ProgresoAdministrador {
         private set
     private val retosTerminados = mutableMapOf<String, Int>()
 
-    /** Requisitos de experiencia PARA avanzar desde un nivel determinado. */
+    /** Ciclo escolar en que se cobró el último repaso de cada edificio. */
+    private val cicloUltimoRepaso = mutableMapOf<String, Int>()
+
+    /** Experiencia necesaria PARA avanzar desde un nivel determinado. */
     fun xpNecesariaParaNivel(nivel: Int): Int = when (nivel) {
         1 -> 250
         2 -> 400
@@ -28,7 +42,8 @@ object ProgresoAdministrador {
         else -> 1150 + (nivel - 5).coerceAtLeast(0) * 350
     }
 
-    val nivelConocimiento: Int get() {
+    /** Nivel de conocimiento y experiencia acumulada dentro de ese nivel. */
+    private fun nivelYResto(): Pair<Int, Int> {
         var restante = experiencia
         var nivel = 1
         while (nivel < 1000) {
@@ -37,19 +52,11 @@ object ProgresoAdministrador {
             restante -= requerida
             nivel++
         }
-        return nivel
+        return nivel to restante
     }
-    val xpNivel: Int get() {
-        var restante = experiencia
-        var nivel = 1
-        while (nivel < 1000) {
-            val requerida = xpNecesariaParaNivel(nivel)
-            if (restante < requerida) break
-            restante -= requerida
-            nivel++
-        }
-        return restante
-    }
+
+    val nivelConocimiento: Int get() = nivelYResto().first
+    val xpNivel: Int get() = nivelYResto().second
     val xpSiguienteNivel: Int get() = xpNecesariaParaNivel(nivelConocimiento)
 
     data class ResultadoReto(
@@ -78,10 +85,18 @@ object ProgresoAdministrador {
         salud = SALUD_MAX
         tiempoSinComer = 0f
         retosTerminados.clear()
+        cicloUltimoRepaso.clear()
     }
 
     fun completados(id: String): Int = (retosTerminados[id] ?: 0).coerceIn(0, RETOS_POR_EDIFICIO)
     fun siguienteReto(id: String): Int = (completados(id) + 1).coerceAtMost(RETOS_POR_EDIFICIO)
+
+    /** true si ya se superaron los cinco retos del edificio y solo queda el repaso. */
+    fun enRepaso(id: String): Boolean = completados(id) >= RETOS_POR_EDIFICIO
+
+    /** true si el repaso del edificio ya se cobró en el ciclo escolar actual. */
+    fun repasoCobradoEsteCiclo(id: String): Boolean =
+        cicloUltimoRepaso[id] == GameState.ciclosJugados
 
     /** Cada lista indica el nivel exigido para pasar el edificio a niveles 2, 3 y 4. */
     private val requisitosDeMejora = mapOf(
@@ -104,9 +119,13 @@ object ProgresoAdministrador {
         "Dormitorios" to intArrayOf(2, 3, 5),
         "Gastronomia" to intArrayOf(3, 5, 7)
     )
+
+    /** Edificios que piden conocimiento 3 para comprarse; los demás piden 1. */
+    private val compraAvanzada = setOf("Direccion", "Museo", "Bioquimica")
+
     fun conocimientoRequerido(propiedad: Propiedad): Int {
         if (!propiedad.comprada) {
-            return if (propiedad.id in setOf("Direccion", "Museo", "Bioquimica")) 3 else 1
+            return if (propiedad.id in compraAvanzada) 3 else 1
         }
         val indice = (propiedad.nivel - 1).coerceAtLeast(0)
         val escalones = requisitosDeMejora[propiedad.id] ?: intArrayOf(3, 5, 7)
@@ -119,16 +138,24 @@ object ProgresoAdministrador {
         if (!propiedad.comprada) return ResultadoReto(false, mensaje = "Debes comprar el edificio para comenzar.")
         if (energia <= 0) return ResultadoReto(false, mensaje = "No tienes energía. Descansa en Dormitorios.")
         val nivel = siguienteReto(propiedad.id)
-        val repaso = completados(propiedad.id) >= RETOS_POR_EDIFICIO
+        val repaso = enRepaso(propiedad.id)
         if (!respuestaCorrecta) {
-            energia = (energia - 2).coerceAtLeast(0)
+            energia = (energia - COSTO_ERROR).coerceAtLeast(0)
             return ResultadoReto(false, energiaRestante = energia,
-                mensaje = "Respuesta incorrecta. Energía -2. Puedes volver a intentarlo.")
+                mensaje = "Respuesta incorrecta. Energía -$COSTO_ERROR. Puedes volver a intentarlo.")
+        }
+        // El repaso repite siempre la misma pregunta: sin este límite se podría
+        // cobrar sin fin. Paga una vez por edificio en cada ciclo escolar.
+        if (repaso && repasoCobradoEsteCiclo(propiedad.id)) {
+            return ResultadoReto(true, energiaRestante = energia,
+                mensaje = "¡Correcto! El repaso de este edificio ya se cobró en este ciclo. " +
+                    "Vuelve en el siguiente.")
         }
         val xp = if (repaso) 0 else 25 + nivel * 15
         val base = 35_000L + nivel * 20_000L + (nivelConocimiento - 1) * 12_000L
         val recompensa = if (repaso) base / 2L else base
         retosTerminados[propiedad.id] = nivel
+        if (repaso) cicloUltimoRepaso[propiedad.id] = GameState.ciclosJugados
         experiencia += xp
         GameState.acreditar(recompensa)
         return ResultadoReto(true, xp, recompensa, energia,
@@ -149,52 +176,51 @@ object ProgresoAdministrador {
         return true
     }
 
-    /** Un minuto real en el campus sin comer: -5 de salud. Retos no avanzan el reloj extra. */
+    /**
+     * Cada [SEGUNDOS_POR_HAMBRE] de juego sin comer: -[SALUD_POR_HAMBRE] de salud.
+     * GameScreen no lo llama con el juego en pausa ni con una ventana bloqueante.
+     * @return true si la salud llegó a 0.
+     */
     fun avanzarTiempo(delta: Float): Boolean {
         if (salud <= 0) return true
         tiempoSinComer += delta.coerceIn(0f, 0.25f)
-        while (tiempoSinComer >= 60f && salud > 0) {
-            tiempoSinComer -= 60f
-            salud = (salud - 5).coerceAtLeast(0)
+        while (tiempoSinComer >= SEGUNDOS_POR_HAMBRE && salud > 0) {
+            tiempoSinComer -= SEGUNDOS_POR_HAMBRE
+            salud = (salud - SALUD_POR_HAMBRE).coerceAtLeast(0)
         }
         return salud == 0
     }
 
-    private fun prefs() = Gdx.app.getPreferences("edu_tycoon_paso4")
-    /** Persistencia complementaria a Room: un prefijo independiente por slot. */
-    fun guardar(slot: Int) {
-        if (slot !in 1..3) return
-        val p = prefs()
-        val clave = "s${slot}_"
-        p.putInteger(clave + "xp", experiencia)
-        p.putInteger(clave + "energia", energia)
-        p.putInteger(clave + "salud", salud)
-        p.putFloat(clave + "sinComer", tiempoSinComer)
-        for (id in PropiedadRepository.propiedades.keys) {
-            p.putInteger(clave + "reto_" + id, completados(id))
-        }
-        p.flush()
+    // ── Guardado ─────────────────────────────────────────────────────
+    // Formato: "xp=120;energia=18;salud=90;sinComer=12.5;retos=escom_hitbox:2,Biblioteca:5"
+
+    fun serializar(): String = buildString {
+        append("xp=").append(experiencia)
+        append(";energia=").append(energia)
+        append(";salud=").append(salud)
+        append(";sinComer=").append(tiempoSinComer)
+        append(";retos=")
+        append(retosTerminados.entries.joinToString(",") { "${it.key}:${it.value}" })
     }
-    fun cargar(slot: Int) {
+
+    /** Vacío o ilegible = progreso inicial (partidas guardadas antes de esta columna). */
+    fun deserializar(texto: String) {
         reset()
-        if (slot !in 1..3) return
-        val p = prefs()
-        val clave = "s${slot}_"
-        experiencia = p.getInteger(clave + "xp", 0).coerceAtLeast(0)
-        energia = p.getInteger(clave + "energia", ENERGIA_MAX).coerceIn(0, ENERGIA_MAX)
-        salud = p.getInteger(clave + "salud", SALUD_MAX).coerceIn(0, SALUD_MAX)
-        tiempoSinComer = p.getFloat(clave + "sinComer", 0f).coerceIn(0f, 60f)
-        for (id in PropiedadRepository.propiedades.keys) {
-            val n = p.getInteger(clave + "reto_" + id, 0).coerceIn(0, RETOS_POR_EDIFICIO)
-            if (n > 0) retosTerminados[id] = n
+        if (texto.isBlank()) return
+        val campos = texto.split(';').mapNotNull { parte ->
+            val i = parte.indexOf('=')
+            if (i <= 0) null else parte.substring(0, i) to parte.substring(i + 1)
+        }.toMap()
+        experiencia = campos["xp"]?.toIntOrNull()?.coerceAtLeast(0) ?: 0
+        energia = campos["energia"]?.toIntOrNull()?.coerceIn(0, ENERGIA_MAX) ?: ENERGIA_MAX
+        salud = campos["salud"]?.toIntOrNull()?.coerceIn(0, SALUD_MAX) ?: SALUD_MAX
+        tiempoSinComer = campos["sinComer"]?.toFloatOrNull()
+            ?.takeIf { it.isFinite() }?.coerceIn(0f, SEGUNDOS_POR_HAMBRE) ?: 0f
+        campos["retos"]?.split(',')?.forEach { entrada ->
+            val p = entrada.split(':')
+            if (p.size != 2) return@forEach
+            val n = p[1].toIntOrNull()?.coerceIn(0, RETOS_POR_EDIFICIO) ?: return@forEach
+            if (n > 0 && PropiedadRepository.propiedades.containsKey(p[0])) retosTerminados[p[0]] = n
         }
-    }
-    fun borrar(slot: Int) {
-        if (slot !in 1..3) return
-        val p = prefs()
-        val clave = "s${slot}_"
-        for (campo in listOf("xp", "energia", "salud", "sinComer")) p.remove(clave + campo)
-        for (id in PropiedadRepository.propiedades.keys) p.remove(clave + "reto_" + id)
-        p.flush()
     }
 }

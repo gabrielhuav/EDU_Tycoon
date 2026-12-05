@@ -60,6 +60,7 @@ class SeleccionPartida(game: Main) : BaseScreen(game) {
 
     override fun show() {
         super.show()
+        io.moviles.IPN_Tycoon.engine.AudioManager.iniciarMusicaAmbiental()
         pixelFont = generatePixelFont(24)
 
         val drawable = NinePatchDrawable(NinePatch(buttonTexture, 4, 4, 4, 4))
@@ -87,11 +88,13 @@ class SeleccionPartida(game: Main) : BaseScreen(game) {
                         textButton("NUEVA PARTIDA") {
                             style = customButtonStyle
                             onChange {
-                                GameState.reset(GameState.presupuestoNuevaPartida())
-                                PropiedadRepository.resetProgress()
-                                val screen = game.getScreen<GameScreen>()
-                                screen.modoCarga = false
-                                game.setScreen<GameScreen>()
+                                // Primero se elige la dificultad del rival (o sin rival).
+                                DificultadRivalWindow { opcion ->
+                                    NuevaPartida.iniciar(opcion)
+                                    val screen = game.getScreen<GameScreen>()
+                                    screen.modoCarga = false
+                                    game.setScreen<GameScreen>()
+                                }.show(this@SeleccionPartida.stage)
                             }
                         }.cell(width = 450f, height = 90f, padBottom = 25f)
 

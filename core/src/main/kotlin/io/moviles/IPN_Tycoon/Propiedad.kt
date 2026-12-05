@@ -5,9 +5,10 @@ package io.moviles.IPN_Tycoon
  *
  * texturePrefix: prefijo EXACTO del PNG exterior en assets/Mapa/Edificios/.
  *   GameScreen.kt forma: "${texturePrefix}lvl${nivel}.png"
- * interiorTexturePrefix: prefijo del PNG interior, reservado para futuras
- *   pantallas interiores (el GameScreen actual NO lo renderiza).
+ * interiorTexturePrefix: prefijo del PNG interior que muestra InteriorOverlay
+ *   (ver InteriorAssets.buscar). null = el edificio no tiene interior.
  * renderW/renderH: unidades del mundo de libGDX, no tamaño intrínseco del PNG.
+ * tiempoCicloSegundos: lo que tarda el edificio en llenar su burbuja de cobro.
  */
 data class Propiedad(
     val id: String,
@@ -22,7 +23,8 @@ data class Propiedad(
     val renderH: Float = 1968f,
     var nivel: Int = 0,
     var comprada: Boolean = false,
-    val interiorTexturePrefix: String? = null
+    val interiorTexturePrefix: String? = null,
+    val tiempoCicloSegundos: Float = 30f
 )
 
 object PropiedadRepository {
@@ -48,7 +50,8 @@ object PropiedadRepository {
             texturePrefix = "computo",
             renderW = 3728f * ESCALA,
             renderH = 1968f * ESCALA,
-            interiorTexturePrefix = "computointerior"
+            interiorTexturePrefix = "computointerior",
+            tiempoCicloSegundos = 35f
         ),
 
         // ── DIRECCIÓN GENERAL ──
@@ -63,7 +66,8 @@ object PropiedadRepository {
             texturePrefix = "Direccion",
             renderW = 6112f * ESCALA,
             renderH = 5464f * ESCALA,
-            interiorTexturePrefix = "Direccioninterior"
+            interiorTexturePrefix = "Direccioninterior",
+            tiempoCicloSegundos = 15f
         ),
 
         // ── COMIDA — conservar ID antiguo ──
@@ -78,7 +82,8 @@ object PropiedadRepository {
             texturePrefix = "comida",
             renderW = 2188f * ESCALA,
             renderH = 1180f * ESCALA,
-            interiorTexturePrefix = "comidainterior"
+            interiorTexturePrefix = "comidainterior",
+            tiempoCicloSegundos = 50f
         ),
 
         // ── RESTAURANTE — conservar ID de cafetería ──
@@ -93,7 +98,8 @@ object PropiedadRepository {
             texturePrefix = "Restaurante",
             renderW = 2188f * ESCALA,
             renderH = 1180f * ESCALA,
-            interiorTexturePrefix = "Restauranteinterior"
+            interiorTexturePrefix = "Restauranteinterior",
+            tiempoCicloSegundos = 45f
         ),
 
         // ── AUDITORIO ──
@@ -108,7 +114,8 @@ object PropiedadRepository {
             texturePrefix = "auditorio",
             renderW = 5312f * ESCALA,
             renderH = 4688f * ESCALA,
-            interiorTexturePrefix = "Auditoriointerior"
+            interiorTexturePrefix = "Auditoriointerior",
+            tiempoCicloSegundos = 25f
         ),
 
         // ── ARQUITECTURA ──
@@ -123,7 +130,8 @@ object PropiedadRepository {
             texturePrefix = "Arquitectura",
             renderW = 4000f * ESCALA,
             renderH = 2800f * ESCALA,
-            interiorTexturePrefix = "Arquitecturainterior"
+            interiorTexturePrefix = "Arquitecturainterior",
+            tiempoCicloSegundos = 20f
         ),
 
         // ── BIOLÓGICAS ──
@@ -138,7 +146,8 @@ object PropiedadRepository {
             texturePrefix = "Biologicas",
             renderW = 5280f * ESCALA,
             renderH = 3164f * ESCALA,
-            interiorTexturePrefix = "biologicasinterior"
+            interiorTexturePrefix = "biologicasinterior",
+            tiempoCicloSegundos = 18f
         ),
 
         // ── BIOQUÍMICA ──
@@ -153,7 +162,8 @@ object PropiedadRepository {
             texturePrefix = "Bioquimica",
             renderW = 5132f * ESCALA,
             renderH = 3363f * ESCALA,
-            interiorTexturePrefix = "Bioquimicainterior"
+            interiorTexturePrefix = "Bioquimicainterior",
+            tiempoCicloSegundos = 18f
         ),
 
         // ── MATEMÁTICAS ──
@@ -168,7 +178,8 @@ object PropiedadRepository {
             texturePrefix = "Matematicas",
             renderW = 4500f * ESCALA,
             renderH = 2500f * ESCALA,
-            interiorTexturePrefix = "Matematicasinterior"
+            interiorTexturePrefix = "Matematicasinterior",
+            tiempoCicloSegundos = 22f
         ),
 
         // ── MEDICINA — conservar ID Edificio1 ──
@@ -183,7 +194,8 @@ object PropiedadRepository {
             texturePrefix = "medicina",
             renderW = 4148f * ESCALA,
             renderH = 3528f * ESCALA,
-            interiorTexturePrefix = "Medicinainterior"
+            interiorTexturePrefix = "Medicinainterior",
+            tiempoCicloSegundos = 30f
         ),
 
         // ── CONSULTORIO — conservar ID Edificio2 ──
@@ -198,7 +210,8 @@ object PropiedadRepository {
             texturePrefix = "Consultorio",
             renderW = 4144f * ESCALA,
             renderH = 3456f * ESCALA,
-            interiorTexturePrefix = "Consultoriointerior"
+            interiorTexturePrefix = "Consultoriointerior",
+            tiempoCicloSegundos = 30f
         ),
 
         // ── MUSEO ──
@@ -213,7 +226,8 @@ object PropiedadRepository {
             texturePrefix = "Museo",
             renderW = 6800f * ESCALA,
             renderH = 4200f * ESCALA,
-            interiorTexturePrefix = "museointerior"
+            interiorTexturePrefix = "museointerior",
+            tiempoCicloSegundos = 28f
         ),
 
         // ── TURISMO — prefijo minúsculo en PNG nuevos ──
@@ -228,7 +242,8 @@ object PropiedadRepository {
             texturePrefix = "turismo",
             renderW = 3000f * ESCALA,
             renderH = 2000f * ESCALA,
-            interiorTexturePrefix = "turismointerior"
+            interiorTexturePrefix = "turismointerior",
+            tiempoCicloSegundos = 24f
         ),
 
         // ── PALAPAS ──
@@ -243,7 +258,8 @@ object PropiedadRepository {
             texturePrefix = "palapas",
             renderW = 1997f * ESCALA,
             renderH = 1069f * ESCALA,
-            interiorTexturePrefix = null
+            interiorTexturePrefix = null,
+            tiempoCicloSegundos = 40f
         ),
 
         // ── NUEVO: BIBLIOTECA — dimensiones y economía propuestas ──
@@ -303,7 +319,8 @@ object PropiedadRepository {
             texturePrefix = "Gastronomia",
             renderW = 3700f * ESCALA,
             renderH = 2500f * ESCALA,
-            interiorTexturePrefix = "Gastronomiainterior"
+            interiorTexturePrefix = "Gastronomiainterior",
+            tiempoCicloSegundos = 30f
         )
     )
 
@@ -317,5 +334,8 @@ object PropiedadRepository {
             it.nivel = 0
             it.comprada = false
         }
+        io.moviles.IPN_Tycoon.engine.BuildingIncomeManager.reiniciar()
+        io.moviles.IPN_Tycoon.engine.GestorObras.reiniciar()
+        io.moviles.IPN_Tycoon.engine.GestorCuadrillas.reiniciar()
     }
 }

@@ -263,11 +263,13 @@ class InteriorOverlay(
         imagen?.setOrigin(Align.center)
 
         // Barra de acciones independiente de la imagen para garantizar acceso.
+        // Va abajo al centro: arriba tapaba los indicadores del HUD y a la
+        // izquierda está el botón OBRAS.
         val anchoBarra = (stageWidth - 20f).coerceAtMost(455f).coerceAtLeast(180f)
         val altoBarra = 44f
         barra?.setBounds(
             (stageWidth - anchoBarra) * 0.5f,
-            (stageHeight - altoBarra - 8f).coerceAtLeast(4f),
+            8f,
             anchoBarra,
             altoBarra
         )
@@ -295,58 +297,30 @@ class InteriorOverlay(
 }
 
 /**
- * Garantiza que no se muestre el PNG de otro nivel. Primero intenta la ruta
- * EXACTA de Propiedad.interiorTexturePrefix; el manifiesto es respaldo y
- * debe terminar también en lvl<numero>.png. No existe fallback a lvl1.
+ * Ruta del PNG interior del nivel actual: Mapa/Edificios/<interiorTexturePrefix>lvl<nivel>.png.
+ * Es la misma imagen que usa el tileset del editor (edificios_niveles.tsx), así que
+ * hay una sola copia de cada interior. No existe fallback a lvl1: nunca se muestra
+ * el interior de otro nivel.
  */
 object InteriorAssets {
-    private const val MANIFIESTO = "Mapa/interiores_manifest.txt"
     /** Motivo de la última ausencia/error, para mostrarlo al jugador. */
     var ultimoError: String? = null
 
-    private val rutas: Map<String, String> by lazy {
-        val archivo = Gdx.files.internal(MANIFIESTO)
-        if (!archivo.exists()) return@lazy emptyMap()
-        val resultado = mutableMapOf<String, String>()
-        try {
-            archivo.readString("UTF-8").lineSequence().forEach { linea ->
-                val texto = linea.trim()
-                if (texto.isEmpty() || texto.startsWith("#")) return@forEach
-                val p = texto.split('|', limit = 3)
-                if (p.size == 3) resultado["${p[0].trim()}|${p[1].trim()}"] =
-                    p[2].trim().replace('\\', '/')
-            }
-        } catch (fallo: Exception) {
-            Gdx.app.error("EDU_INTERIOR", "V6 manifiesto ilegible", fallo)
-        }
-        resultado
-    }
+    /** Ruta esperada del interior de [prefijo] en [nivel]. */
+    fun ruta(prefijo: String, nivel: Int): String = "Mapa/Edificios/${prefijo}lvl${nivel}.png"
 
     fun buscar(propiedad: Propiedad): String? {
         ultimoError = null
         if (!propiedad.comprada || propiedad.nivel < 1) return null
         val prefijo = propiedad.interiorTexturePrefix ?: return null // Palapas
-        val nivel = propiedad.nivel
-        val nombre = "${prefijo}lvl${nivel}.png"
-        val candidatos = mutableListOf(
-            "Mapa/Edificios/_InterioresOptimizados/$nombre",
-            "Mapa/Interiores_Preview/$nombre"
-        )
-        rutas["${propiedad.id}|$nivel"]?.let { alternativa ->
-            if (alternativa.endsWith("lvl$nivel.png", ignoreCase = true)) {
-                candidatos.add("Mapa/Interiores_Preview/${alternativa.substringAfterLast('/')}")
-            }
+        val ruta = ruta(prefijo, propiedad.nivel)
+        if (Gdx.files.internal(ruta).exists()) {
+            Gdx.app.log("EDU_INTERIOR", "PNG encontrado: id=${propiedad.id} N${propiedad.nivel} -> $ruta")
+            return ruta
         }
-        // La vista optimizada V6 se comprueba primero; V5 queda de respaldo.
-        for (ruta in candidatos.distinct()) {
-            if (Gdx.files.internal(ruta).exists()) {
-                Gdx.app.log("EDU_INTERIOR", "V6 PNG encontrado: id=${propiedad.id} N$nivel -> $ruta")
-                return ruta
-            }
-        }
-        ultimoError = "No está empaquetada la imagen optimizada $nombre. " +
-            "Reinstala el APK y verifica assets/Mapa/Edificios/_InterioresOptimizados."
-        Gdx.app.error("EDU_INTERIOR", "V6 ${ultimoError ?: "recurso ausente"}")
+        ultimoError = "No está empaquetada la imagen del interior ${ruta.substringAfterLast('/')}. " +
+            "Reinstala el APK y verifica assets/Mapa/Edificios."
+        Gdx.app.error("EDU_INTERIOR", ultimoError ?: "recurso ausente")
         return null
     }
 }

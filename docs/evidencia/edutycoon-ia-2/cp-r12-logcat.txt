@@ -1,0 +1,2 @@
+--------- beginning of main
+12-04 14:42:31.358 17213 17264 I RIVAL   : Compra cafeteria por 150000 (dinero=150000)
