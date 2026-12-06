@@ -229,6 +229,10 @@ mapping.txt
 ## You should delete or comment out the next line if you have configuration in a different resource-config.json .
 **/resource-config.json
 
+# Respaldos locales generados por instaladores
+*.bak
+*.bak_*
+
 ## Capturas y otras imágenes de QA: se adjuntan en el PR, no en el repo.
 docs/**/*.png
 docs/**/*.jpg

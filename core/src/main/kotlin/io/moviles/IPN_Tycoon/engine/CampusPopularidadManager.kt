@@ -73,8 +73,9 @@ object CampusPopularidadManager {
     ): Int {
         val puntosDecos = DecoracionRepository.compradas().sumOf { it.puntosFelicidad }
         val deficit = deficitDecoraciones(edificiosComprados)
-        val bruto = if (edificiosComprados <= 1 && puntosDecos == 0) {
-            FELICIDAD_BASE
+        val bruto = if (edificiosComprados <= 1) {
+            // Campus recién fundado: nadie exige áreas comunes todavía y cada decoración suma.
+            FELICIDAD_BASE + (puntosDecos / 2)
         } else {
             70 + (puntosDecos / 2) - (deficit * PENALIZACION_POR_FALTANTE)
         }

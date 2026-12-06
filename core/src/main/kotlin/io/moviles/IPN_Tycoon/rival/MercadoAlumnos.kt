@@ -72,9 +72,8 @@ object MercadoAlumnos {
         .sumOf { it.baseAlumnos * it.nivel * INGRESO_POR_ALUMNO }
 
     /** Ingreso por ciclo del jugador con factor de atraccion y bono por decoraciones. */
-    fun ingresoJugador(): Long = PropiedadRepository.propiedades.values
-        .filter { it.comprada }
-        .sumOf { ingresoEdificio(it.baseAlumnos, it.nivel) }
+    fun ingresoJugador(): Long =
+        (ingresoBaseJugador() * factorJugador() * CampusPopularidadManager.multiplicadorPopularidad()).roundToLong()
 
     /**
      * Ingreso por ciclo de un solo edificio del jugador, con el factor de atraccion

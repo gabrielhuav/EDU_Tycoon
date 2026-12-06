@@ -18,7 +18,10 @@
 
 ---
 
-EDU Tycoon es un juego de gestión tipo *tycoon* ambientado en el Instituto Politécnico Nacional. Empiezas con un presupuesto, compras los edificios del campus y los mejoras para atraer más alumnos, mientras un Instituto Rival controlado por IA compite contigo por el mismo mercado.
+EDU Tycoon es un juego de gestión tipo *tycoon* ambientado en el Instituto
+Politécnico Nacional. Empiezas con un presupuesto, compras los edificios del
+campus y los mejoras para atraer más alumnos, mientras un Instituto Rival
+controlado por IA compite contigo por el mismo mercado.
 
 **[Descárgalo gratis en Google Play](https://play.google.com/store/apps/details?id=io.moviles.IPN_Tycoon)**
 
@@ -28,7 +31,11 @@ EDU Tycoon es un juego de gestión tipo *tycoon* ambientado en el Instituto Poli
 |---|---|
 | 🏫 **Campus isométrico** | Recorre un mapa del Politécnico con escuelas como ESCOM, Arquitectura, Biológicas, Bioquímica, el Museo o la Cafetería |
 | 🏗️ **Compra y mejora** | Cada edificio sube de nivel, cambia de aspecto y trae más alumnos |
-| 🫏 **Decoraciones politécnicas** | Instala la Estatua de Cárdenas, el Establo de Burritos Blancos, banderas, canchas o estacionamiento para subir la popularidad y evitar paros estudiantiles |
+| 👷 **Cuadrillas de obra** | Las compras y mejoras tardan: una cuadrilla las construye, las demás esperan en cola y puedes contratar más |
+| 🌙 **Día y noche** | De noche los edificios producen a la mitad, salvo que pagues por encender las luces; cada amanecer trae el resumen del día |
+| 📚 **Conocimiento, energía y salud** | Supera los retos de cada edificio para ganar conocimiento y desbloquear mejoras; descansa para recuperar energía y salud |
+| 🫏 **Decoraciones politécnicas** | Instala el Establo de Burritos Blancos, banderas, canchas o la estatua de Cárdenas para subir la popularidad; si creces sin áreas comunes, el alumnado se inconforma y hay paros |
+| 🚪 **Interiores** | Entra a los edificios comprados para ver su interior en cada nivel |
 | 💰 **Burbujas de ingresos** | Cada edificio produce a su ritmo; toca la burbuja de monedas para cobrar |
 | ⏩ **Control del tiempo** | Juega a 1x, acelera a 2x o pausa el ciclo escolar desde el HUD |
 | ⚖️ **Decisiones** | Donaciones dudosas, patrocinios o una visita de la SEP: cada elección mueve tu dinero y tu reputación |
@@ -40,17 +47,22 @@ EDU Tycoon es un juego de gestión tipo *tycoon* ambientado en el Instituto Poli
 
 ## Tecnología
 
-Hecho con [libGDX](https://libgdx.com/) en Kotlin, con [KTX](https://libktx.github.io/), VisUI y gdx-ai, y Room para las partidas guardadas. El mapa se edita con [Tiled](https://www.mapeditor.org/).
+Hecho con [libGDX](https://libgdx.com/) en Kotlin, con
+[KTX](https://libktx.github.io/), VisUI y gdx-ai, y Room para las partidas
+guardadas. El mapa se edita con [Tiled](https://www.mapeditor.org/).
 
 ## Módulos
 
-- `core`: la lógica del juego, común a todas las plataformas (pantallas, mapa, economía, ciclos, rival).
-- `android`: el lanzador de Android y la base de datos Room. Necesita el SDK de Android.
+- `core`: la lógica del juego, común a todas las plataformas (pantallas, mapa,
+  economía, ciclos, rival).
+- `android`: el lanzador de Android y la base de datos Room. Necesita el SDK de
+  Android.
 - `assets`: mapas Tiled, texturas, fuentes y sonidos que se empaquetan con la app.
 
 ## Compilar y probar
 
-Con el wrapper de Gradle incluido (`gradlew.bat` en Windows, `./gradlew` en Linux y macOS):
+Con el wrapper de Gradle incluido (`gradlew.bat` en Windows, `./gradlew` en
+Linux y macOS):
 
 | Tarea | Qué hace |
 |---|---|
@@ -60,40 +72,10 @@ Con el wrapper de Gradle incluido (`gradlew.bat` en Windows, `./gradlew` en Linu
 | `./gradlew :android:connectedAndroidTest` | Pruebas instrumentadas (Room y migraciones) en un dispositivo |
 | `./gradlew :android:lint` | Revisión de Android lint |
 
-### Requisitos del entorno
-
-Antes de ejecutar el proyecto desde un clon limpio, asegúrate de contar con:
-
-1. **Git**.
-2. **JDK 17 o JDK 21** (por ejemplo, Amazon Corretto 21). El proyecto compila a bytecode Java 17 (`sourceCompatibility 17`, `jvmTarget JVM_17`).
-3. **Android Studio** reciente (Ladybug, Koala o Hedgehog) configurado con:
-   - Android SDK Platform 36 (`compileSdk 36`, `targetSdk 36`).
-   - Android SDK Build-Tools 36.0.0.
-   - Android SDK Command-line Tools y CMake / NDK 25+ para las bibliotecas nativas de libGDX.
-
-> [!WARNING]
-> **Restricción de rutas en Windows:** Android Gradle Plugin rechaza rutas de trabajo que contengan caracteres no ASCII o acentos (por ejemplo, `C:\Users\...\Imágenes\...`). Clona el repositorio en una ruta ASCII, como `C:\AndroidStudioProjects\EDU_Tycoon` o `C:\Dev\EDU_Tycoon`.
-
-### Ejecutar desde un clon limpio
-
-Clona el repositorio:
-
-```bash
-git clone https://github.com/MiguelCruz10/EDU_Tycoon.git
-cd EDU_Tycoon
-```
-
-Gradle requiere la ubicación del Android SDK en `local.properties`, en la raíz del proyecto. Android Studio crea este archivo automáticamente al abrir el proyecto; también puedes configurarlo manualmente:
-
-- **Windows:** `sdk.dir=C\\:\\\\Users\\\\<TU_USUARIO>\\\\AppData\\\\Local\\\\Android\\\\Sdk`
-- **Linux:** `sdk.dir=/home/<TU_USUARIO>/Android/Sdk`
-- **macOS:** `sdk.dir=/Users/<TU_USUARIO>/Library/Android/sdk`
-
-En Android Studio, abre la carpeta raíz, espera a que termine la sincronización de Gradle y ejecuta la configuración `android` en un dispositivo con depuración USB o un AVD.
-
-Los comandos del wrapper en Windows usan `gradlew.bat` (por ejemplo, `gradlew.bat :core:test` y `gradlew.bat :android:assembleDebug`). En Linux y macOS usan `./gradlew`. El APK de depuración queda en `android/build/outputs/apk/debug/android-debug.apk`.
-
-Para el entorno, las versiones del build y cómo se publica en Play, consulta [`README_for_IAs/`](README_for_IAs/README.md). Si eres nuevo en el proyecto, empieza por la [guía para desarrolladores](README_for_IAs/06-guia-para-desarrolladores.md).
+Para el entorno, las versiones del build y cómo se publica en Play, ver
+[`README_for_IAs/`](README_for_IAs/README.md). Si eres nuevo en el proyecto,
+empieza por la
+[guía para desarrolladores](README_for_IAs/06-guia-para-desarrolladores.md).
 
 ## Documentación
 
@@ -101,20 +83,20 @@ Para el entorno, las versiones del build y cómo se publica en Play, consulta [`
 |---|---|
 | [`README_for_IAs/`](README_for_IAs/README.md) | Entorno, estructura del proyecto, publicación en Play y migración a otra PC |
 | [`docs/rival-ia.md`](docs/rival-ia.md) | Diseño del Instituto Rival y del mercado de alumnos |
-| [`docs/decoraciones-ipn.md`](docs/decoraciones-ipn.md) | Catálogo de decoraciones politécnicas, bonos de popularidad y paros estudiantiles |
-| [`docs/pruebas.md`](docs/pruebas.md) | Matrices de pruebas automáticas y manuales |
+| [`docs/pruebas.md`](docs/pruebas.md) | Matriz de pruebas automáticas y manuales |
 | [`docs/evidencia/`](docs/evidencia/) | Registros de texto de las pruebas |
-
-## Entrega 1
-
-- **Feature issue**: [Issue #1: feat(economy): control de saldo no negativo en eventos de gasto y feedback visual](https://github.com/MiguelCruz10/EDU_Tycoon/issues/1)
-- **Pull request**: [PR #2: feat: enforce non-negative balance rule on expense events and update HUD feedback](https://github.com/MiguelCruz10/EDU_Tycoon/pull/2)
 
 ## Cómo contribuir
 
-- Todo cambio entra a `main` por PR, y el PR necesita la aprobación del responsable del repositorio.
-- **No subas capturas de pantalla ni otras imágenes que no sean parte del juego.** La evidencia de QA (capturas, videos) se adjunta en la descripción o en un comentario del PR. En el repositorio solo van los registros de texto y las imágenes de `assets/` que usa la app.
-- No subas llaves de firma, contraseñas, `local.properties` ni archivos `.aab` o `.apk`: el `.gitignore` ya los excluye.
+- Todo cambio entra a `main` por PR, y el PR necesita la aprobación del
+  responsable del repositorio.
+- **No subas capturas de pantalla ni otras imágenes que no sean parte del
+  juego.** La evidencia de QA (capturas, videos) se adjunta en la descripción o
+  en un comentario del PR, arrastrándola al cuadro de texto de GitHub. En el
+  repositorio solo van los registros de texto y las imágenes de `assets/` que
+  usa la app.
+- No subas llaves de firma, contraseñas, `local.properties` ni archivos `.aab` o
+  `.apk`: el `.gitignore` ya los excluye.
 
 ### Etiquetas de los PRs
 
@@ -127,6 +109,9 @@ Para el entorno, las versiones del build y cómo se publica en Play, consulta [`
 
 ## Créditos y licencia
 
-EDU Tycoon lo desarrollan alumnos del Instituto Politécnico Nacional. La lista completa de quienes han aportado está en la [gráfica de contribuidores](https://github.com/gabrielhuav/EDU_Tycoon/graphs/contributors) y en los [PRs unidos](https://github.com/gabrielhuav/EDU_Tycoon/pulls?q=is%3Apr+is%3Amerged).
+EDU Tycoon lo desarrollan alumnos del Instituto Politécnico Nacional. La lista
+completa de quienes han aportado está en la
+[gráfica de contribuidores](https://github.com/gabrielhuav/EDU_Tycoon/graphs/contributors)
+y en los [PRs unidos](https://github.com/gabrielhuav/EDU_Tycoon/pulls?q=is%3Apr+is%3Amerged).
 
 Código bajo [licencia MIT](LICENSE).

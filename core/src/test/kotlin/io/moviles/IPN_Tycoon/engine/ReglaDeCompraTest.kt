@@ -2,6 +2,7 @@ package io.moviles.IPN_Tycoon.engine
 
 import io.moviles.IPN_Tycoon.Configuracion
 import io.moviles.IPN_Tycoon.GameState
+import io.moviles.IPN_Tycoon.ProgresoAdministrador
 import io.moviles.IPN_Tycoon.Propiedad
 import io.moviles.IPN_Tycoon.rival.RivalState
 import org.junit.After
@@ -104,13 +105,53 @@ class ReglaDeCompraTest {
 
     @Test
     fun `mejorar sin saldo suficiente no sube de nivel`() {
+        ProgresoAdministrador.deserializar("xp=100000")   // conocimiento de sobra: solo falla el saldo
         GameState.dinero = 100L
         val p = propiedad(nivel = 1, comprada = true)   // mejora a nivel 2 cuesta 150
 
-        ReglaDeCompra.comprar(p)
+        assertTrue(ReglaDeCompra.comprar(p) is ResultadoCompra.SaldoInsuficiente)
 
         assertEquals(100L, GameState.dinero)
         assertEquals(1, p.nivel)
+    }
+
+    // ── conocimiento (retos del administrador) ────────────────────────
+
+    @Test
+    fun `mejorar sin conocimiento no gasta ni sube de nivel`() {
+        GameState.dinero = 1_000L
+        val p = propiedad(nivel = 1, comprada = true)   // edificio sin tabla propia: pide N3
+
+        val resultado = ReglaDeCompra.comprar(p)
+
+        assertEquals(ResultadoCompra.ConocimientoInsuficiente(requerido = 3, actual = 1), resultado)
+        assertEquals(1_000L, GameState.dinero)
+        assertEquals(1, p.nivel)
+    }
+
+    @Test
+    fun `mejorar con conocimiento y saldo sube de nivel`() {
+        // 250 + 400 XP = conocimiento N3
+        ProgresoAdministrador.deserializar("xp=650")
+        GameState.dinero = 1_000L
+        val p = propiedad(nivel = 1, comprada = true)
+
+        assertTrue(ReglaDeCompra.comprar(p) is ResultadoCompra.Permitida)
+        assertEquals(850L, GameState.dinero)
+        assertEquals(2, p.nivel)
+    }
+
+    @Test
+    fun `el conocimiento se revisa antes que el saldo`() {
+        GameState.dinero = 0L
+        val p = propiedad(nivel = 1, comprada = true)
+        assertTrue(ReglaDeCompra.evaluarPropiedad(p) is ResultadoCompra.ConocimientoInsuficiente)
+    }
+
+    @Test
+    fun `un edificio al nivel maximo no pide conocimiento`() {
+        val p = propiedad(nivel = 2, mejoraMax = 2, comprada = true)
+        assertEquals(ResultadoCompra.NivelMaximo, ReglaDeCompra.evaluarPropiedad(p))
     }
 
     @Test

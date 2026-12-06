@@ -32,7 +32,19 @@ object CardenasDecoracionAdvisor {
             avisoAutomaticoMostrado = true
             return false
         }
-        return edificiosComprados >= 2 || (edificiosComprados >= 1 && ciclosJugados >= 1)
+        return condicionCumplida(edificiosComprados, ciclosJugados)
+    }
+
+    /** Momento en que el aviso tiene sentido: el campus ya empezó a crecer. */
+    fun condicionCumplida(edificiosComprados: Int, ciclosJugados: Int): Boolean =
+        edificiosComprados >= 2 || (edificiosComprados >= 1 && ciclosJugados >= 1)
+
+    /**
+     * Al cargar una partida: si ya tiene decoraciones, o ya cumplía la condición cuando se guardó,
+     * el aviso se mostró en su momento y no debe repetirse en cada carga.
+     */
+    fun restaurarTrasCargar(edificiosComprados: Int, decoracionesCompradas: Int, ciclosJugados: Int) {
+        avisoAutomaticoMostrado = decoracionesCompradas > 0 || condicionCumplida(edificiosComprados, ciclosJugados)
     }
 
     fun construirDialogos(
@@ -46,7 +58,7 @@ object CardenasDecoracionAdvisor {
         ),
         Dialogo(
             nombre     = "Ing. Cárdenas",
-            texto      = "Abajo a la derecha tienes el botón '★ Decorar Campus' para construir áreas verdes, canchas, banderas, burritos blancos y monumentos.",
+            texto      = "Abajo a la derecha tienes el botón DECORAR para construir áreas verdes, canchas, banderas, burritos blancos y monumentos.",
             spritePath = "sprite_explicando.png",
             alMostrar  = onEnfocarEjemplo
         ),
@@ -62,7 +74,7 @@ object CardenasDecoracionAdvisor {
         ),
         Dialogo(
             nombre     = "Ing. Cárdenas",
-            texto      = "¡Ahorra desde el Establo de Burritos hasta los grandes monumentos y pon en alto al Politécnico!",
+            texto      = "¡Invierte desde el Establo de Burritos hasta los grandes monumentos y pon en alto al Politécnico!",
             spritePath = "sprite_saludando.png",
             alMostrar  = onFinalizarEnfoque
         )

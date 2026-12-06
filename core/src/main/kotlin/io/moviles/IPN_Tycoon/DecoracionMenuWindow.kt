@@ -200,9 +200,9 @@ class DecoracionMenuWindow(
         saldoActualLbl.setText("Saldo: \$${fmtMenu(ultimoSaldo)}")
 
         val textoAnimo = if (deficit > 0 && PropiedadRepository.propiedades.values.count { it.comprada } >= 2) {
-            "Bienestar: $felicidad% (${animo.etiqueta}) — ¡Construye $deficit decoración(es) más para evitar paros estudiantiles!"
+            "Bienestar: $felicidad% (${animo.etiqueta}). ¡Construye $deficit decoración(es) más para evitar paros estudiantiles!"
         } else {
-            "Bienestar: $felicidad% (${animo.etiqueta}) — Comunidad contenta y con bajo riesgo de huelga."
+            "Bienestar: $felicidad% (${animo.etiqueta}). Comunidad contenta y con bajo riesgo de huelga."
         }
         resumenAnimoLbl.setText(textoAnimo)
         resumenAnimoLbl.color = when (animo) {
@@ -215,7 +215,7 @@ class DecoracionMenuWindow(
         for (fila in filas) {
             val d = fila.decoracion
             if (d.comprada) {
-                fila.estadoLbl.setText("★ Ya instalada")
+                fila.estadoLbl.setText("Ya instalada")
                 fila.estadoLbl.color = Color.GREEN
                 fila.comprarBtn.setText("INSTALADA")
                 fila.comprarBtn.isDisabled = true

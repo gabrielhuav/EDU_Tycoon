@@ -5,9 +5,11 @@ import io.moviles.IPN_Tycoon.DecoracionRepository
 import io.moviles.IPN_Tycoon.GameSaveData
 import io.moviles.IPN_Tycoon.GameSaveManager
 import io.moviles.IPN_Tycoon.GameState
+import io.moviles.IPN_Tycoon.ProgresoAdministrador
 import io.moviles.IPN_Tycoon.PropiedadRepository
 import io.moviles.IPN_Tycoon.data.local.entities.EscuelaEntity
 import io.moviles.IPN_Tycoon.data.repositories.EscuelaRepository
+import io.moviles.IPN_Tycoon.engine.GestorCuadrillas
 import io.moviles.IPN_Tycoon.rival.MercadoAlumnos
 import io.moviles.IPN_Tycoon.rival.RivalState
 import kotlinx.coroutines.CoroutineScope
@@ -99,8 +101,11 @@ class AndroidGameSaveManager(
         ciclosJugados  = GameState.ciclosJugados,
         alumnosTotales = MercadoAlumnos.alumnosJugador(),
         fechaGuardado  = System.currentTimeMillis(),
-        rivalJson       = RivalState.serializar(),
-        reputacionBonus = GameState.reputacionBonus,
+        rivalJson        = RivalState.serializar(),
+        reputacionBonus  = GameState.reputacionBonus,
+        // Las obras cambian en cada cuadro: su foto se toma en el hilo del juego
+        obrasJson        = GestorCuadrillas.exportar(),
+        progresoJson     = ProgresoAdministrador.serializar(),
         decoracionesJson = DecoracionRepository.serializar()
     )
 
@@ -116,9 +121,17 @@ class AndroidGameSaveManager(
             .coerceIn(GameState.REPUTACION_BONUS_MIN, GameState.REPUTACION_BONUS_MAX)
         deserializarEdificios(entity.edificiosJson)
         DecoracionRepository.deserializar(entity.decoracionesJson)
-        io.moviles.IPN_Tycoon.engine.CardenasDecoracionAdvisor.avisoAutomaticoMostrado =
-            DecoracionRepository.cantidadCompradas() > 0
+        io.moviles.IPN_Tycoon.engine.CardenasDecoracionAdvisor.restaurarTrasCargar(
+            edificiosComprados    = PropiedadRepository.propiedades.values.count { it.comprada },
+            decoracionesCompradas = DecoracionRepository.cantidadCompradas(),
+            ciclosJugados         = entity.ciclosJugados
+        )
         RivalState.deserializar(entity.rivalJson)
+        // Las cuadrillas siguieron trabajando mientras la partida estuvo cerrada
+        GestorCuadrillas.restaurar(entity.obrasJson)
+        GestorCuadrillas.avanzar((System.currentTimeMillis() - entity.fechaGuardado) / 1000f)
+        // Después de los edificios: valida los ids de los retos contra el repositorio.
+        ProgresoAdministrador.deserializar(entity.progresoJson)
     }
 
     private fun serializarEdificios(): String =

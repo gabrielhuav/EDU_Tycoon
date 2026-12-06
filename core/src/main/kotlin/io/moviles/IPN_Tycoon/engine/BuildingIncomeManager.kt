@@ -69,6 +69,8 @@ object BuildingIncomeManager {
 
         for (propiedad in PropiedadRepository.propiedades.values) {
             if (!propiedad.comprada || propiedad.nivel <= 0) continue
+            // Un edificio recién comprado no produce hasta que termina su obra
+            if (GestorObras.enConstruccion(propiedad.id)) continue
 
             val estado = obtenerEstado(propiedad.id)
             if (estado.listoParaRecolectar) {

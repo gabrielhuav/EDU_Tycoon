@@ -1,0 +1,2 @@
+# regreso de segundo plano: HOME a las 15:10:30, vuelta a las 15:11:44, PID antes 32699, despues 32699
+# sin lineas de RIVAL, GUARDADO ni AndroidRuntime en este tramo; captura 15 tomada a las 15:16:12 con el mismo PID 32699

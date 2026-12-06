@@ -12,7 +12,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import kotlin.math.abs
 
 class DecoracionPopularidadTest {
 
@@ -45,30 +44,6 @@ class DecoracionPopularidadTest {
                 "El precio de ${lista[i].id} debe ser mayor que el de ${lista[i - 1].id}",
                 lista[i].precio > lista[i - 1].precio
             )
-        }
-    }
-
-    @Test
-    fun `ningun par de decoraciones se sobrepone en coordenadas del mundo isometrico`() {
-        val lista = DecoracionRepository.decoraciones.values.toList()
-        for (i in lista.indices) {
-            val a = lista[i]
-            val ay = DecoracionRepository.MAP_PIXEL_HEIGHT - a.originTmxY
-            val awx = a.originTmxX + ay
-            val awy = (ay - a.originTmxX) * 0.5f
-            for (j in i + 1 until lista.size) {
-                val b = lista[j]
-                val by = DecoracionRepository.MAP_PIXEL_HEIGHT - b.originTmxY
-                val bwx = b.originTmxX + by
-                val bwy = (by - b.originTmxX) * 0.5f
-
-                val sepX = abs(awx - bwx) > (a.renderW + b.renderW) * 0.45f
-                val sepY = abs(awy - bwy) > (a.renderH + b.renderH) * 0.55f
-                assertTrue(
-                    "Las decoraciones ${a.id} y ${b.id} no deben sobreponerse",
-                    sepX || sepY
-                )
-            }
         }
     }
 
@@ -130,5 +105,31 @@ class DecoracionPopularidadTest {
         assertTrue(DecoracionRepository.getDecoracion("establo_burritos")!!.comprada)
         assertTrue(DecoracionRepository.getDecoracion("banderas_ipn")!!.comprada)
         assertFalse(DecoracionRepository.getDecoracion("cancha_futbol")!!.comprada)
+    }
+
+    @Test
+    fun `instalar una decoracion nunca baja el bienestar`() {
+        val establo = DecoracionRepository.getDecoracion("establo_burritos")!!
+        for (edificios in 0..PropiedadRepository.propiedades.size) {
+            establo.comprada = false
+            val antes = CampusPopularidadManager.indiceFelicidad(edificios)
+            establo.comprada = true
+            val despues = CampusPopularidadManager.indiceFelicidad(edificios)
+            assertTrue("Con $edificios edificios el bienestar bajó de $antes a $despues", despues >= antes)
+        }
+    }
+
+    @Test
+    fun `al cargar una partida el aviso de Cardenas no se repite si ya tocaba`() {
+        // Partida nueva sin edificios: el aviso sigue pendiente.
+        CardenasDecoracionAdvisor.restaurarTrasCargar(edificiosComprados = 0, decoracionesCompradas = 0, ciclosJugados = 3)
+        assertFalse(CardenasDecoracionAdvisor.avisoAutomaticoMostrado)
+        // Ya cumplía la condición al guardarse: se mostró entonces y no vuelve en cada carga.
+        CardenasDecoracionAdvisor.restaurarTrasCargar(edificiosComprados = 2, decoracionesCompradas = 0, ciclosJugados = 0)
+        assertTrue(CardenasDecoracionAdvisor.avisoAutomaticoMostrado)
+        assertFalse(CardenasDecoracionAdvisor.debeDispararEvento(edificiosComprados = 2, decoracionesCompradas = 0, ciclosJugados = 5))
+        // Con decoraciones ya instaladas tampoco hace falta.
+        CardenasDecoracionAdvisor.restaurarTrasCargar(edificiosComprados = 0, decoracionesCompradas = 1, ciclosJugados = 0)
+        assertTrue(CardenasDecoracionAdvisor.avisoAutomaticoMostrado)
     }
 }

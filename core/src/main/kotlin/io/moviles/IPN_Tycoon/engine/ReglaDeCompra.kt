@@ -1,6 +1,7 @@
 package io.moviles.IPN_Tycoon.engine
 
 import io.moviles.IPN_Tycoon.GameState
+import io.moviles.IPN_Tycoon.ProgresoAdministrador
 import io.moviles.IPN_Tycoon.Propiedad
 import io.moviles.IPN_Tycoon.rival.RivalState
 
@@ -18,6 +19,9 @@ sealed class ResultadoCompra {
 
     /** El edificio es del Instituto Rival: el jugador no lo puede comprar. */
     data object PropiedadDelRival : ResultadoCompra()
+
+    /** Falta conocimiento: hay que superar retos hasta llegar al nivel [requerido]. */
+    data class ConocimientoInsuficiente(val requerido: Int, val actual: Int) : ResultadoCompra()
 }
 
 /**
@@ -47,13 +51,27 @@ object ReglaDeCompra {
     }
 
     /**
-     * Compra o mejora la propiedad solo si el saldo alcanza.
-     * Si no alcanza, no descuenta dinero ni cambia la propiedad.
+     * Estado completo de la siguiente compra o mejora, en el orden en que se revisa:
+     * edificio del rival, nivel máximo, conocimiento y saldo.
+     */
+    fun evaluarPropiedad(propiedad: Propiedad, saldo: Long = GameState.dinero): ResultadoCompra {
+        if (!propiedad.comprada && RivalState.posee(propiedad.id)) return ResultadoCompra.PropiedadDelRival
+        val costo = costoSiguiente(propiedad) ?: return ResultadoCompra.NivelMaximo
+        if (!ProgresoAdministrador.puedeConstruirOMejorar(propiedad)) {
+            return ResultadoCompra.ConocimientoInsuficiente(
+                requerido = ProgresoAdministrador.conocimientoRequerido(propiedad),
+                actual = ProgresoAdministrador.nivelConocimiento
+            )
+        }
+        return evaluar(saldo, costo)
+    }
+
+    /**
+     * Compra o mejora la propiedad solo si [evaluarPropiedad] lo permite.
+     * Si no, no descuenta dinero ni cambia la propiedad.
      */
     fun comprar(propiedad: Propiedad): ResultadoCompra {
-        if (!propiedad.comprada && RivalState.posee(propiedad.id)) return ResultadoCompra.PropiedadDelRival
-
-        val resultado = evaluar(GameState.dinero, costoSiguiente(propiedad))
+        val resultado = evaluarPropiedad(propiedad)
 
         if (resultado is ResultadoCompra.Permitida && GameState.gastar(resultado.costo)) {
             if (!propiedad.comprada) {

@@ -108,7 +108,7 @@ class DecoracionSpotWindow(
         saldoLabel.setText("Tu presupuesto: \$${fmtDeco(saldoMostrado)}")
 
         if (data.comprada) {
-            estadoLabel.setText("★ Instalada en el campus")
+            estadoLabel.setText("Instalada en el campus")
             estadoLabel.color = Color.GOLD
             botonAccion.setText("DECORACIÓN INSTALADA")
             botonAccion.isDisabled = true

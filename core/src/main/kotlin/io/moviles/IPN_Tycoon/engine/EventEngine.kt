@@ -42,14 +42,14 @@ class EventEngine(
         GameEvent(
             id                = "huelga_estudiantil",
             titulo            = "Huelga estudiantil",
-            descripcion       = "Los alumnos exigen mejores condiciones y areas dignas.",
+            descripcion       = "Los alumnos exigen mejores condiciones y áreas dignas.",
             probabilidad      = 0.15f,
             efecto            = EventoEfecto.Gasto(80_000L),
             requiereEdificios = 2
         ),
         GameEvent(
             id                = "paro_areas_comunes",
-            titulo            = "Paro por falta de areas recreativas",
+            titulo            = "Paro por falta de áreas recreativas",
             descripcion       = "Estudiantes toman instalaciones exigiendo canchas, jardines y espacios comunes.",
             probabilidad      = 0.22f,
             efecto            = EventoEfecto.Gasto(95_000L),
@@ -58,7 +58,7 @@ class EventEngine(
         GameEvent(
             id                = "pliego_petitorio_ipn",
             titulo            = "Pliego petitorio estudiantil",
-            descripcion       = "La comunidad demanda estacionamiento, bancas e identidad politecnica en el campus.",
+            descripcion       = "La comunidad demanda estacionamiento, bancas e identidad politécnica en el campus.",
             probabilidad      = 0.20f,
             efecto            = EventoEfecto.Gasto(70_000L),
             requiereEdificios = 3
@@ -107,8 +107,8 @@ class EventEngine(
         ),
         GameEvent(
             id                = "jornada_identidad_ipn",
-            titulo            = "Festival de Identidad Politecnica",
-            descripcion       = "Tus monumentos y areas deportivas llenan el campus de aspirantes entusiastas.",
+            titulo            = "Festival de Identidad Politécnica",
+            descripcion       = "Tus monumentos y áreas deportivas llenan el campus de aspirantes entusiastas.",
             probabilidad      = 0.18f,
             efecto            = EventoEfecto.Ingreso(130_000L),
             requiereEdificios = 2

@@ -70,6 +70,11 @@ class PauseMenuWindow(
             }
             row()
 
+            textButton("Inteligencia del rival") {
+                onChange { RivalIAWindow().show(stage) }
+            }
+            row()
+
             textButton("Menu principal") {
                 onChange {
                     this@PauseMenuWindow.remove()
@@ -118,6 +123,13 @@ class StatsWindow : VisWindow("Estadísticas") {
 
             label("Ingresos/ciclo:") { color = Color.YELLOW }.cell(padRight = 10f, padBottom = 8f)
             label("\$${fmt(st.ingresosCiclo)}").cell(padBottom = 8f)
+            row()
+
+            label("Conocimiento:") { color = Color.YELLOW }.cell(padRight = 10f, padBottom = 8f)
+            label("Nivel ${ProgresoAdministrador.nivelConocimiento} (${ProgresoAdministrador.experiencia} XP)").cell(padBottom = 8f)
+            row()
+            label("Energía / Salud:") { color = Color.GREEN }.cell(padRight = 10f, padBottom = 8f)
+            label("${ProgresoAdministrador.energia}/${ProgresoAdministrador.ENERGIA_MAX} · ${ProgresoAdministrador.salud}/${ProgresoAdministrador.SALUD_MAX}").cell(padBottom = 8f)
             row()
 
             label("Decoraciones:") { color = Color.GOLD }.cell(padRight = 10f, padBottom = 8f)

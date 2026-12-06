@@ -10,6 +10,11 @@ enum class CategoriaDecoracion(val etiqueta: String) {
 /**
  * Representa una decoración opcional del campus con ubicación fija en el mapa isométrico.
  *
+ * La ubicación vive en el mapa de Tiled, no aquí: `Logica_Decoraciones` trae el área táctil
+ * (un rectángulo con el nombre del id) y `Puntos_Decoraciones` el anclaje inferior del dibujo
+ * con `renderW` y `renderH`. Los árboles y objetos que la decoración tapa llevan la propiedad
+ * `decoracionId` y dejan de dibujarse cuando se instala.
+ *
  * Ordenadas progresivamente desde la más accesible ($500,000) hasta la más emblemática
  * ($30,000,000), incrementando el porcentaje de popularidad (más aspirantes e ingresos)
  * y el bienestar estudiantil para prevenir huelgas y paros.
@@ -27,23 +32,10 @@ data class Decoracion(
     val puntosFelicidad: Int,
     /** Nombre base del archivo PNG dentro de `assets/Mapa/Decoraciones/`. */
     val textureName: String,
-    /** Coordenadas del rectángulo clicable en espacio Tiled (origen superior-izquierdo). */
-    val hitboxTmxX: Float,
-    val hitboxTmxY: Float,
-    val hitboxW: Float,
-    val hitboxH: Float,
-    /** Punto de anclaje inferior del diamante en espacio Tiled (`Puntos_Decoraciones`). */
-    val originTmxX: Float,
-    val originTmxY: Float,
-    /** Dimensiones de renderizado en unidades del mundo isométrico. */
-    val renderW: Float = 2400f,
-    val renderH: Float = 1350f,
     var comprada: Boolean = false
 )
 
 object DecoracionRepository {
-
-    const val MAP_PIXEL_HEIGHT = 16000f
 
     /** Catálogo ordenado de menor a mayor inversión ($500K -> $30M). */
     val decoraciones: Map<String, Decoracion> = linkedMapOf(
@@ -53,18 +45,10 @@ object DecoracionRepository {
             categoria          = CategoriaDecoracion.IDENTIDAD_IPN,
             precio             = 500_000L,
             descripcion        = "Hogar de la mascota oficial del Politécnico; punto favorito de visita estudiantil.",
-            zonaReferencia     = "Pradera Norte (ESCOM / Cafetería)",
+            zonaReferencia     = "Entre Bioquímica y Matemáticas",
             bonoPopularidadPct = 5,
             puntosFelicidad    = 14,
-            textureName        = "establo_burritos",
-            hitboxTmxX         = 3456f,
-            hitboxTmxY         = 1088f,
-            hitboxW            = 1344f,
-            hitboxH            = 1344f,
-            originTmxX         = 4800f,
-            originTmxY         = 2432f,
-            renderW            = 2450f,
-            renderH            = 1360f
+            textureName        = "establo_burritos"
         ),
         "banderas_ipn" to Decoracion(
             id                 = "banderas_ipn",
@@ -72,18 +56,10 @@ object DecoracionRepository {
             categoria          = CategoriaDecoracion.IDENTIDAD_IPN,
             precio             = 1_200_000L,
             descripcion        = "Astas con banderas del IPN, ESCOM, Turismo, Biológicas y Arquitectura.",
-            zonaReferencia     = "Acceso Norte (Arquitectura)",
+            zonaReferencia     = "Entre Medicina y el Consultorio",
             bonoPopularidadPct = 6,
             puntosFelicidad    = 15,
-            textureName        = "banderas_ipn",
-            hitboxTmxX         = 9120f,
-            hitboxTmxY         = 1088f,
-            hitboxW            = 1344f,
-            hitboxH            = 1344f,
-            originTmxX         = 10464f,
-            originTmxY         = 2432f,
-            renderW            = 2350f,
-            renderH            = 1300f
+            textureName        = "banderas_ipn"
         ),
         "jardin_guinda" to Decoracion(
             id                 = "jardin_guinda",
@@ -91,18 +67,10 @@ object DecoracionRepository {
             categoria          = CategoriaDecoracion.AREAS_COMUNES,
             precio             = 2_500_000L,
             descripcion        = "Andadores arbolados, sombrillas y bancas de convivencia entre clases.",
-            zonaReferencia     = "Costado Cultural (Auditorio Alejo Peralta)",
+            zonaReferencia     = "Entre Bioquímica y Arte, Diseño y Deporte",
             bonoPopularidadPct = 7,
             puntosFelicidad    = 16,
-            textureName        = "jardin_guinda",
-            hitboxTmxX         = 5056f,
-            hitboxTmxY         = 13920f,
-            hitboxW            = 1344f,
-            hitboxH            = 1344f,
-            originTmxX         = 6400f,
-            originTmxY         = 15264f,
-            renderW            = 2450f,
-            renderH            = 1360f
+            textureName        = "jardin_guinda"
         ),
         "gimnasio_aire_libre" to Decoracion(
             id                 = "gimnasio_aire_libre",
@@ -110,18 +78,10 @@ object DecoracionRepository {
             categoria          = CategoriaDecoracion.DEPORTES,
             precio             = 4_800_000L,
             descripcion        = "Barras deportivas, aparatos al aire libre y circuito recreativo estudiantil.",
-            zonaReferencia     = "Zona Este (Matemáticas)",
+            zonaReferencia     = "Junto a la Escuela de Gastronomía",
             bonoPopularidadPct = 8,
             puntosFelicidad    = 18,
-            textureName        = "gimnasio_aire_libre",
-            hitboxTmxX         = 11776f,
-            hitboxTmxY         = 6784f,
-            hitboxW            = 1344f,
-            hitboxH            = 1344f,
-            originTmxX         = 13120f,
-            originTmxY         = 8128f,
-            renderW            = 2450f,
-            renderH            = 1360f
+            textureName        = "gimnasio_aire_libre"
         ),
         "estacionamiento_ipn" to Decoracion(
             id                 = "estacionamiento_ipn",
@@ -129,18 +89,10 @@ object DecoracionRepository {
             categoria          = CategoriaDecoracion.SERVICIOS,
             precio             = 8_500_000L,
             descripcion        = "Cajones vehiculares, caseta de acceso y ciclopuerto seguro para la comunidad.",
-            zonaReferencia     = "Zona Noreste (Arquitectura / Mac & Cheese)",
+            zonaReferencia     = "Entre el Consultorio y Computación",
             bonoPopularidadPct = 9,
             puntosFelicidad    = 20,
-            textureName        = "estacionamiento_ipn",
-            hitboxTmxX         = 13600f,
-            hitboxTmxY         = 896f,
-            hitboxW            = 1472f,
-            hitboxH            = 1472f,
-            originTmxX         = 15072f,
-            originTmxY         = 2368f,
-            renderW            = 2650f,
-            renderH            = 1460f
+            textureName        = "estacionamiento_ipn"
         ),
         "monumento_escudo_ipn" to Decoracion(
             id                 = "monumento_escudo_ipn",
@@ -148,18 +100,10 @@ object DecoracionRepository {
             categoria          = CategoriaDecoracion.AREAS_COMUNES,
             precio             = 14_000_000L,
             descripcion        = "Fuente monumental con escultura del engrane y lema La Técnica al Servicio de la Patria.",
-            zonaReferencia     = "Glorieta Noreste (Av. Politécnico)",
+            zonaReferencia     = "Junto a Mac and Cheese",
             bonoPopularidadPct = 11,
             puntosFelicidad    = 22,
-            textureName        = "monumento_escudo_ipn",
-            hitboxTmxX         = 11648f,
-            hitboxTmxY         = 1920f,
-            hitboxW            = 1344f,
-            hitboxH            = 1344f,
-            originTmxX         = 12992f,
-            originTmxY         = 3264f,
-            renderW            = 2450f,
-            renderH            = 1360f
+            textureName        = "monumento_escudo_ipn"
         ),
         "cancha_futbol" to Decoracion(
             id                 = "cancha_futbol",
@@ -167,18 +111,10 @@ object DecoracionRepository {
             categoria          = CategoriaDecoracion.DEPORTES,
             precio             = 21_000_000L,
             descripcion        = "Cancha empastada con gradas guindas e iluminación para torneos interpolitécnicos.",
-            zonaReferencia     = "Complejo Deportivo Este (Edificio 2)",
+            zonaReferencia     = "Junto a la Cafetería",
             bonoPopularidadPct = 13,
             puntosFelicidad    = 25,
-            textureName        = "cancha_futbol",
-            hitboxTmxX         = 13696f,
-            hitboxTmxY         = 3776f,
-            hitboxW            = 1600f,
-            hitboxH            = 1600f,
-            originTmxX         = 15296f,
-            originTmxY         = 5376f,
-            renderW            = 3100f,
-            renderH            = 1700f
+            textureName        = "cancha_futbol"
         ),
         "estatua_cardenas" to Decoracion(
             id                 = "estatua_cardenas",
@@ -186,18 +122,10 @@ object DecoracionRepository {
             categoria          = CategoriaDecoracion.IDENTIDAD_IPN,
             precio             = 30_000_000L,
             descripcion        = "Gran monumento al fundador del IPN en la explanada sur; máxima insignia de prestigio.",
-            zonaReferencia     = "Explanada Sur (Dirección / Turismo)",
+            zonaReferencia     = "Junto a la fuente y Arquitectura",
             bonoPopularidadPct = 16,
             puntosFelicidad    = 30,
-            textureName        = "estatua_cardenas",
-            hitboxTmxX         = 7936f,
-            hitboxTmxY         = 13184f,
-            hitboxW            = 1408f,
-            hitboxH            = 1408f,
-            originTmxX         = 9344f,
-            originTmxY         = 14592f,
-            renderW            = 2550f,
-            renderH            = 1420f
+            textureName        = "estatua_cardenas"
         )
     )
 
