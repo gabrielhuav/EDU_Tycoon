@@ -16,7 +16,7 @@
 
 | | |
 |---|---|
-| Archivo en la PC de escritorio | **Pendiente de copiar** (21 nov 2026). Destino recomendado: `C:\Users\gabri\.android\keystores\edutycoon-upload.p12` |
+| Archivo en la PC de escritorio | **Pendiente de copiar** (sigue así al 7 dic 2026). Destino recomendado: `C:\Users\gabri\.android\keystores\edutycoon-upload.p12` |
 | Archivo en la laptop vieja | `C:\Users\gabri\Downloads\Apps Google Play Store\EduTycoon PlayStore\Edu_Tycoon` (sin extensión) |
 | Formato | PKCS12 |
 | Alias | `KEY0` |
@@ -66,6 +66,41 @@ nunca se commiteó — Kevin la construyó en local. Durante la migración, git 
 siguiente versionCode del repo; míralo en Play Console** (Prueba cerrada →
 Historial de versiones). Si repites un código, Play rechaza el AAB al instante.
 
+## Antes del próximo release (7 dic 2026)
+
+`main` trae todo lo de los alumnos (ver [README](README.md#estado-actual)) y
+todavía **no se puede subir**. Falta, en este orden:
+
+1. **Bajar el peso.** Los assets de `main` suman **247 MB** en 493 archivos y,
+   comprimidos con deflate, siguen en **244 MB**, porque los PNG ya vienen
+   comprimidos. Play acepta como máximo **200 MB** de descarga por dispositivo, y
+   la 1.3.1 iba en 161 MB. Casi todo está en `assets/Mapa/` (209 MB). No hay
+   archivos sin usar que borrar: todos tienen referencia en el código o en los
+   mapas. Sí hay imágenes más grandes de lo que se ven en pantalla:
+   `Mapa/Edificios/computolvl1.png` y `computolvl2.png` miden 4096 × 4096 (8–9 MB
+   cada una), y `back_main.png` y `partidasguardadas.png`, unos 2660 × 1600 (7–8
+   MB). Las salidas son reducirlas o comprimirlas, comparando en el emulador que
+   se vean igual, o mover parte de los assets a un *asset pack* de instalación con
+   Play Asset Delivery. Lo decide Gabriel. Para medir la descarga real, genera los
+   APK con `bundletool build-apks` y mídelos con `bundletool get-size total`. En
+   la laptop vieja está bundletool 1.18.3; en la PC de escritorio no está
+   instalado (ver [01](01-entorno-local.md)).
+2. **Reemplazar la música de los menús.** `assets/Route 1 Morning Breeze.mp3` es la
+   pista por defecto de `engine/AudioManager.kt`, y `AudioManagerTest` la nombra.
+   En [`docs/Licencias.md`](../docs/Licencias.md) tiene riesgo **alto**: si es la
+   pista original de un videojuego o un arreglo suyo, no puede publicarse. La
+   pista nueva la consigue Gabriel.
+3. **Probar la actualización encima de la 1.3.1.** La 1.3.1 guarda en Room v4 y
+   `main` va en la v9, con las migraciones 4→5→…→9 en `AppDatabase.kt`. Instala
+   la 1.3.1, crea una partida, instala encima el build nuevo y comprueba que la
+   partida siga ahí. Si falta una migración, la app truena al abrir la base.
+4. **Probar la variante release**, con R8, en el emulador de 16 KB, y no solo la
+   debug (ver [06](06-guia-para-desarrolladores.md)).
+5. **Subir la versión** a `versionCode 6` o mayor, confirmándolo antes en Play
+   Console, y elegir el `versionName`. Va en un PR, porque `main` está protegida.
+6. **Tener la llave donde se firme**: copiarla a la PC de escritorio o firmar en
+   la laptop vieja, donde ya está. Después sigue «Cómo se hace un release».
+
 ## Cómo se hace un release
 
 No hay `signingConfig` en el build, así que `./gradlew :android:bundleRelease`
@@ -101,8 +136,8 @@ Se sube en Play Console → Explorador de bundles → la versión → Descargas.
 ## Cosas a vigilar
 
 - **Tamaño.** La descarga para instalaciones nuevas iba en **161 MB** en la
-  1.3.1. El tope de Play es 200 MB por dispositivo. Quedan ~39 MB de margen y el
-  juego sigue creciendo en assets.
+  1.3.1. El tope de Play es 200 MB por dispositivo. Con el campus del #7, `main`
+  ya lo rebasa: ver «Antes del próximo release», arriba.
 - **El AAB pesa ~160 MB y GitHub rechaza archivos de más de 100 MB.**
   `android/release/` está en `.gitignore` justamente por eso.
 - **Advertencia de símbolos nativos**: aparecerá en cada subida mientras no se

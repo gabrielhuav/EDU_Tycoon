@@ -3,7 +3,7 @@
 Esta carpeta existe para que una IA que abra este repo por primera vez pueda
 trabajar sin volver a descubrir todo desde cero. Léela antes de tocar nada.
 
-Última actualización: **21 de noviembre de 2026** (migración a la PC de escritorio).
+Última actualización: **7 de diciembre de 2026** (cola de PRs de los alumnos terminada).
 
 ## Qué es esto
 
@@ -18,9 +18,10 @@ cual no se puede publicar, es la llave de subida.** Sin ella la app no se puede
 actualizar nunca más.
 
 Desde el 21 nov 2026 se trabaja en una PC de escritorio, donde la llave **aún no
-está copiada**; su destino recomendado es
+está copiada** (al 7 dic 2026); su destino recomendado es
 `C:\Users\gabri\.android\keystores\edutycoon-upload.p12`. Mientras tanto sigue en
-la laptop vieja, en:
+la laptop vieja, que también tiene un clon del proyecto y el entorno con el que se
+firmaron las versiones anteriores, en:
 
 ```
 C:\Users\gabri\Downloads\Apps Google Play Store\EduTycoon PlayStore\
@@ -44,11 +45,14 @@ Ver [01-entorno-local.md](01-entorno-local.md).
 
 ## Reglas de trabajo con este repo
 
-1. **No hagas commits sin que Gabriel lo pida explícitamente.** Deja los cambios
-   en el árbol de trabajo y descríbelos.
+1. **No hagas commits, push, merges ni cierres de PRs sin que Gabriel lo pida
+   explícitamente.** Cada push necesita su propio sí. Mientras tanto, deja los
+   cambios en el árbol de trabajo y descríbelos.
 2. **Nunca escribas contraseñas en ningún archivo**, ni siquiera en los de esta
    carpeta. La contraseña de la llave de subida existe, la tiene Gabriel, y no
-   está documentada en ningún sitio del repo a propósito.
+   está documentada en ningún sitio del repo a propósito. Tampoco abras archivos
+   de credenciales ni pidas contraseñas: cuando un comando las necesita, lo corre
+   Gabriel.
 3. **Android Studio está abierto sobre este proyecto y modifica archivos por su
    cuenta.** Durante la migración de agosto 2026, el Upgrade Assistant cambió
    `build.gradle`, `gradle.properties` y `gradle-wrapper.properties` a mitad de
@@ -57,27 +61,60 @@ Ver [01-entorno-local.md](01-entorno-local.md).
 4. **Verifica, no supongas.** Casi todo lo que se dio por sentado al empezar la
    migración resultó falso (ver [03](03-migracion-android-16.md)). Las
    herramientas de `tools/` existen justo para eso.
-5. **Los PRs de los alumnos se unen uno por uno, cada uno desde su propia página
-   y con "Create a merge commit"**, para que el PR quede como unido y sus commits
-   lleguen a `main` con su autor. Las correcciones van como commits aparte en la
-   rama del PR (si permite edición por maintainers) o en un PR propio de Gabriel.
-   No reescribas sus commits con rebase o cherry-pick, ni los juntes en una rama
-   de integración. Unir con squash solo si Gabriel lo decide. Ojo: este repo es
-   fork de `EmmanuelJuarez14/EDU_Tycoon`, y GitHub no cuenta en el perfil de nadie
-   los commits ni los PRs de un fork mientras siga en esa red de forks.
+5. **Los PRs de los alumnos se unen uno por uno.** Desde el 5 dic 2026, Gabriel
+   une cada uno desde su página con **Squash and merge**: el commit queda a nombre
+   de quien abrió el PR, y los demás autores van como `Co-authored-by`. La IA lo
+   deja listo antes: hace merge de `main` en la rama del alumno (si permite
+   edición por maintainers), resuelve los conflictos, lo prueba y le pasa a
+   Gabriel el título y la descripción del squash. Si el fork no permite
+   ediciones, va en un PR propio de Gabriel que acredita a los autores: así entró
+   el #7, por el #17. No reescribas sus commits con rebase o cherry-pick.
+   **Antes de confirmar el squash hay que cambiar el título y la descripción**:
+   GitHub propone el título del PR y los mensajes de todos sus commits, y así
+   llegaron a `main` descripciones de partes que no entraron y nombres de marcas
+   en los squash del #15 y el #16. Ojo: este repo es fork de
+   `EmmanuelJuarez14/EDU_Tycoon`, y GitHub no cuenta en el perfil de nadie los
+   commits ni los PRs de un fork mientras siga en esa red de forks.
 6. **En el repo no van capturas ni imágenes que no use el juego.** La evidencia
    de QA se adjunta en el PR; en `docs/evidencia/` solo quedan registros de
    texto. El `.gitignore` ignora las imágenes de `docs/`. Las capturas del PR #8
    se retiraron y siguen visibles en el commit `f41e313`.
+7. **Nada de marcas registradas** en el juego ni en los textos del repo: ni
+   nombres de otros videojuegos ni sus personajes, monedas o música. Si un PR las
+   trae, se quitan al integrarlo. La procedencia y la licencia de cada recurso
+   están en [`docs/Licencias.md`](../docs/Licencias.md).
+8. **Los assets nuevos los genera Gabriel.** La IA le pasa los prompts; no
+   genera ni descarga imágenes ni audio por su cuenta.
 
 ## Estado actual
 
-`targetSdk 36`, `versionCode 5`, `versionName 1.3.1`, publicada en prueba cerrada
-el 14 ago 2026, cumpliendo el requisito de nivel de API de Play cuya fecha límite
-era el 31 de agosto de 2026.
+**En Play:** `versionCode 5`, `versionName 1.3.1`, `targetSdk 36`. Se publicó en
+prueba cerrada el 14 ago 2026 y luego pasó a producción, cumpliendo el requisito
+de nivel de API de Play cuya fecha límite era el 31 de agosto de 2026. Esa
+versión guarda las partidas en Room **v4**. Confírmalo en Play Console.
 
 **Acceso a producción concedido el 19 ago 2026.** Aprobado sin observaciones,
 cuatro días después de enviar la solicitud.
+
+**En `main` (7 dic 2026)** está todo lo de los alumnos, todavía sin publicar. Se
+unieron el #8 (rival), el #6 (Entrega 2, por el #9), el #13 (cuadrillas y día y
+noche), el #10 (dificultad del rival), el #17 (el campus del #7), el #11
+(decoraciones), el #14 (monedas e historial), el #16 (tema Atardecer Guinda), el
+#15 (documentación de la Entrega 3) y el #12 (diálogo y etiquetas del mapa). **No
+queda ningún PR de alumnos abierto.** Room va en la **v9**, con migraciones desde
+la 4. El CI (`.github/workflows/android-ci.yml`) corre las pruebas de `core` y
+compila la APK debug en cada PR y en cada push a `main`.
+
+## Antes de la próxima versión
+
+Al 7 dic 2026, `main` **todavía no se puede subir a Play**. Detalles y orden de
+los pasos en [04](04-publicacion-play.md):
+
+- **Peso.** Los assets suman **247 MB** y, comprimidos, siguen en 244 MB. Play
+  acepta como máximo **200 MB** de descarga, y la 1.3.1 iba en 161 MB.
+- **Música.** `Route 1 Morning Breeze.mp3`, la pista de los menús, tiene riesgo
+  **alto** en [`docs/Licencias.md`](../docs/Licencias.md). Hay que reemplazarla.
+- **Llave.** Sigue solo en la laptop vieja.
 
 ## Lo que quedó pendiente
 
@@ -91,4 +128,8 @@ Ninguna bloquea, pero conviene no perderlas de vista:
   16 KB igualmente, pero no es la configuración que Google documenta como
   correcta. Ver [03](03-migracion-android-16.md).
 - **Nunca se probó en hardware real.** Toda la verificación de la migración a
-  API 36 fue análisis estático del bundle; jamás se conectó un dispositivo.
+  API 36 fue análisis estático del bundle, y las pruebas de los PRs de los
+  alumnos se hicieron en emuladores.
+- **Procedencia de recursos.** Varios assets tienen riesgo medio en
+  [`docs/Licencias.md`](../docs/Licencias.md) porque no tienen fuente
+  documentada. Si se hicieron con IA, conviene anotar la herramienta.

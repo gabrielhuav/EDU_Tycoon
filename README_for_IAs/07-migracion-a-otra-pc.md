@@ -102,6 +102,10 @@ Esperado: `targetSdkVersion 36`, `12 de 12 librerias cumplen 16 KB` y
 
 ## 5. Estado del proyecto al migrar
 
+> Histórico, del 21 nov 2026. Esos tres PRs ya se integraron y la cola de los
+> alumnos terminó el 7 dic 2026. El estado actual está en
+> [README.md](README.md#estado-actual).
+
 - **Producción:** versión 5 (1.3.1), `targetSdk 36`. La siguiente que se suba
   debe usar **`versionCode 6`**. Confírmalo en Play Console.
 - **Rama `main` protegida:** todo cambio entra por PR con aprobación de
@@ -145,4 +149,5 @@ Esperado: `targetSdkVersion 36`, `12 de 12 librerias cumplen 16 KB` y
   `main` con el PR #8.
 - [ ] **La llave:** Gabriel la copia por USB al final de la integración de los
   PRs, verifica la huella (sección 4) y se actualiza su ruta en
-  [04-publicacion-play.md](04-publicacion-play.md).
+  [04-publicacion-play.md](04-publicacion-play.md). Al 7 dic 2026 la
+  integración ya terminó y la llave sigue sin copiarse.

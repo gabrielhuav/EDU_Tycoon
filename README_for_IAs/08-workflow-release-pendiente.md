@@ -1,17 +1,18 @@
 # Pendiente: workflow de release con la etiqueta `manual-play-upload`
 
-Estado al 21 de noviembre de 2026: **no existe**. EDU Tycoon no tiene ningún
-workflow en `.github/workflows/`, y `android/build.gradle` no tiene
-`signingConfig`: hoy el AAB se firma a mano desde Android Studio (ver
-[04](04-publicacion-play.md#cómo-se-hace-un-release)).
+Estado al 7 de diciembre de 2026: **no existe**. El único workflow es el de CI
+(`.github/workflows/android-ci.yml`), que corre las pruebas de `core` y compila
+la APK debug en cada PR y en cada push a `main`, pero no firma nada.
+`android/build.gradle` no tiene `signingConfig`: hoy el AAB se firma a mano desde
+Android Studio (ver [04](04-publicacion-play.md#cómo-se-hace-un-release)).
 
 La etiqueta `manual-play-upload` ya está creada en el repo, copiada de
 Politécnico Open World (POW), pero **todavía no hace nada**: su descripción
 ("Genera el AAB firmado sin subirlo automaticamente a Play Store") describe lo
 que hará cuando exista el workflow.
 
-Se hace **después** de copiar la llave de subida a la PC de escritorio y de unir
-los PRs de los alumnos.
+Se hace **después** de copiar la llave de subida a la PC de escritorio. Los PRs
+de los alumnos ya se unieron (7 dic 2026).
 
 ## Cómo funciona en POW
 

@@ -62,10 +62,12 @@ inyectada desde `AndroidLauncher`.
 
 Se cambia de pantalla con `game.setScreen<NombreDePantalla>()`.
 
-`BaseScreen` te da un `Stage` con un `FitViewport(800x480)` y se encarga de
-conectar y desconectar el `inputProcessor`. **Las coordenadas siempre son
-800x480**, sin importar la pantalla real del teléfono; el viewport escala solo.
-No calcules posiciones con `Gdx.graphics.getWidth()`.
+`BaseScreen` te da un `Stage` con un `ExtendViewport(800x480)` y se encarga de
+conectar y desconectar el `inputProcessor`. **El mundo mide al menos 800x480** y
+en pantallas más anchas crece a lo ancho: en un teléfono de 2400x1080 mide unos
+1066x480. Para centrar algo, usa el ancho real del mundo, como `DialogoActor`,
+que calcula su margen con `(anchoDelMundo - 800) / 2`. No calcules posiciones con
+`Gdx.graphics.getWidth()`.
 
 ### El motor de ciclos
 
@@ -117,10 +119,17 @@ nunca `GameState.dinero = ...` directo, porque `gastar` valida que alcance.
 | Cambiar el guardado | `GameSaveManager` (core) + `AndroidGameSaveManager` (android) |
 | Añadir una pantalla | Hereda `BaseScreen` y regístrala en `Main.create()` |
 | Añadir un asset | Ponlo en `assets/` de la raíz, no en `android/assets` |
+| Cambiar el diálogo de Cárdenas | `DialogoActor.kt`; colores y fuente en `EstiloUI.kt` |
+| Cambiar las etiquetas del mapa | `GameScreen.renderizarMundo` y `EstiloUI.pildoraMundo` |
+| Tocar el HUD | `HUDTematico.kt` |
+| Tocar el tema Atardecer Guinda | `theme/ThemeManager.kt` |
+| Añadir o mover una decoración | `Decoracion.kt` y las capas `Logica_Decoraciones` y `Puntos_Decoraciones` del mapa en Tiled |
+| Ajustar obras y cuadrillas | `engine/Cuadrillas.kt` |
+| Cambiar la música | `engine/AudioManager.kt` (menús) y `AudioAmbiente.kt` (campus e interiores) |
 
 ## 4. Trampas conocidas
 
-**`GameScreen.kt` tiene 880 líneas** y concentra el mapa, el HUD, los controles,
+**`GameScreen.kt` tiene unas 2,700 líneas** y concentra el mapa, el HUD, los controles,
 el tutorial y buena parte de la lógica de interfaz. Es el archivo donde más fácil
 se rompe algo sin querer. Cambios pequeños y probados.
 
@@ -152,11 +161,13 @@ clases generadas por reflexión que R8 podría recortar. Antes de publicar, prue
    ```
 2. Probarlo en un teléfono real. La app usa OpenGL y Room; el emulador no
    siempre revela los mismos problemas.
-3. Que no se rompa una partida guardada existente. `DatabaseProvider` usa
-   `fallbackToDestructiveMigration()`: si cambias las entidades de Room y subes
-   la versión del esquema sin escribir una migración, **Room borra las tablas y
-   todos los jugadores que actualicen pierden sus partidas sin ningún aviso.**
-   Escribe la migración antes de publicar.
+3. Que no se rompa una partida guardada existente. Room va en la v9 y
+   `DatabaseProvider` registra las migraciones desde la 4, que es la que llegó a
+   Play con la 1.3.1. Si cambias las entidades y subes la versión del esquema sin
+   escribir la `Migration`, **la app truena al abrir la base**; solo borra las
+   partidas al venir de las versiones 1 a 3, que nunca salieron de desarrollo.
+   Escribe la migración y pruébala antes de publicar: `MigracionRivalTest`, en
+   `android/src/androidTest/`, es un ejemplo.
 
 ## 6. Lo que no se toca sin entender por qué está ahí
 

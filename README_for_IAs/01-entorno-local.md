@@ -198,8 +198,9 @@ Un `:android:bundleRelease` desde cero tardó 1 min 48 s en esta PC.
 
 ## Material de la Play Store y firma
 
-**La llave de subida todavía no está en esta PC.** Gabriel la copia por USB al
-final de la integración de los PRs. Destino recomendado, fuera del repo:
+**La llave de subida todavía no está en esta PC** (al 7 dic 2026, con la
+integración de los PRs ya terminada). Gabriel la copia por USB. Destino
+recomendado, fuera del repo:
 
 ```
 C:\Users\gabri\.android\keystores\edutycoon-upload.p12

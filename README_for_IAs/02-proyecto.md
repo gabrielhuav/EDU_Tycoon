@@ -35,7 +35,7 @@ Ojo con dos cosas que no son como en un proyecto Android típico:
 - **El manifest está en `android/AndroidManifest.xml`**, en la raíz del módulo. Lo
   declara `sourceSets.main.manifest.srcFile`.
 
-## Versiones (verificadas el 21 nov 2026)
+## Versiones (verificadas el 7 dic 2026)
 
 | | Versión | Dónde se declara |
 |---|---|---|
@@ -48,6 +48,7 @@ Ojo con dos cosas que no son como en un proyecto Android típico:
 | minSdk | 21 | `android/build.gradle` |
 | versionCode | 5 | `android/build.gradle` |
 | versionName | 1.3.1 | `android/build.gradle` |
+| Esquema de Room | 9 | `AppDatabase.kt` (`version = 9`) |
 
 Otras librerías relevantes: Room `2.7.0-alpha13` (con **kapt**, no KSP),
 Lifecycle `2.8.7`, VisUI `1.5.5`, libKTX `1.13.1-rc1`, gdx-ai `1.8.2` (la usa el
