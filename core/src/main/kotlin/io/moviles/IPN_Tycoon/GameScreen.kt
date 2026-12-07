@@ -24,6 +24,7 @@ import com.badlogic.gdx.graphics.Pixmap
 import com.badlogic.gdx.graphics.GL20
 import com.badlogic.gdx.graphics.g2d.BitmapFont
 import com.badlogic.gdx.graphics.g2d.GlyphLayout
+import com.badlogic.gdx.graphics.g2d.NinePatch
 import com.badlogic.gdx.scenes.scene2d.InputEvent
 import com.badlogic.gdx.scenes.scene2d.InputListener
 import com.badlogic.gdx.scenes.scene2d.ui.Image
@@ -315,24 +316,38 @@ class GameScreen(game: Main) : BaseScreen(game, ExtendViewport(800f, 480f)) {
             }
         }
 
+    /** Fuente de etiquetas y montos sobre el mapa (Fredoka con contorno, en unidades de mundo). */
     private val worldFont: BitmapFont by lazy {
-        val skinFont = Scene2DSkin.defaultSkin.getFont("default-font")
-        val fontData = com.badlogic.gdx.graphics.g2d.BitmapFont.BitmapFontData(
-            skinFont.data.fontFile,
-            skinFont.data.flipped
+        // Fuente propia (no la del skin): aquí se cambia su escala y su color.
+        val gen = com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator(
+            "fuentes/FredokaOne-Regular.ttf".toInternalFile()
         )
-        BitmapFont(fontData, skinFont.regions, false).apply {
-            data.setScale(4.5f)
+        gen.generateFont(com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator.FreeTypeFontParameter().apply {
+            size = 56
+            color = Color.WHITE
+            borderWidth = 4f
+            borderColor = Color(0.10f, 0.12f, 0.20f, 1f)
+            minFilter = Texture.TextureFilter.Linear
+            magFilter = Texture.TextureFilter.Linear
+            characters = com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator.DEFAULT_CHARS + "¡¿"
+        }).also { gen.dispose() }.apply {
+            data.setScale(1.2f)
+            setUseIntegerPositions(false)
         }
     }
 
-    private val labelBgTexture: Texture by lazy {
-        val pixmap = Pixmap(1, 1, Pixmap.Format.RGBA8888)
-        pixmap.setColor(Color(0f, 0f, 0f, 0.6f))
-        pixmap.fill()
-        val tex = Texture(pixmap)
-        pixmap.dispose()
-        tex.apply { setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear) }
+    // Píldoras de las etiquetas del mapa (#12), con el borde del color de su texto.
+    private val pildoraEdificio: NinePatch by lazy { EstiloUI.pildoraMundo(Color(1f, 0.80f, 0.20f, 0.95f)) }
+    private val pildoraDecoracion: NinePatch by lazy { EstiloUI.pildoraMundo(Color(0.30f, 0.88f, 1f, 0.95f)) }
+    private val pildoraObra: NinePatch by lazy { EstiloUI.pildoraMundo(Color(1f, 0.60f, 0.15f, 0.95f)) }
+
+    /** Etiqueta centrada en ([cx], [cy]); nunca más baja que las esquinas de la píldora, para que no se deforme. */
+    private fun dibujarPildora(
+        batch: com.badlogic.gdx.graphics.g2d.Batch, pildora: NinePatch, cx: Float, cy: Float, ancho: Float, alto: Float
+    ) {
+        val w = maxOf(ancho, pildora.totalWidth)
+        val h = maxOf(alto, pildora.totalHeight)
+        pildora.draw(batch, cx - w / 2f, cy - h / 2f, w, h)
     }
 
     // ── Diálogo ───────────────────────────────────────────────────────
@@ -754,13 +769,11 @@ class GameScreen(game: Main) : BaseScreen(game, ExtendViewport(800f, 480f)) {
         }
         // La música de los menús acompaña la introducción; en el campus suena AudioAmbiente.
         if (!modoCarga) AudioManager.iniciarMusicaAmbiental()
-        val skin   = Scene2DSkin.defaultSkin
-        val fuente = skin.getFont("default-font")
 
         // No vaciar caché aquí: las texturas son propiedad de esta pantalla.
 
         if (dialogoActor == null) {
-            dialogoActor = DialogoActor(fuente) { path ->
+            dialogoActor = DialogoActor { path ->
                 TextureRegion(Texture(path.toInternalFile()))
             }
         }
@@ -1142,7 +1155,8 @@ class GameScreen(game: Main) : BaseScreen(game, ExtendViewport(800f, 480f)) {
             val p = punto.point
             val cx = area.x + area.width * 0.5f
             val cy = area.y + area.height * 0.5f
-            val layout = GlyphLayout(worldFont, deco.nombre)
+            // El color va en el GlyphLayout: worldFont.color no tiñe un layout ya hecho.
+            val layout = GlyphLayout(worldFont, deco.nombre, Color.CYAN, 0f, Align.left, false)
             decoracionesEnMapa.add(DecoracionEnMapa(
                 decoracion = deco,
                 area = Rectangle(area),
@@ -1497,7 +1511,8 @@ class GameScreen(game: Main) : BaseScreen(game, ExtendViewport(800f, 480f)) {
             val nombrePoint = etiqueta?.point ?: posicion
             val labelX = nombrePoint.x + nombrePoint.y
             val labelY = (nombrePoint.y - nombrePoint.x) * 0.5f
-            val layout = GlyphLayout(worldFont, "Edificio de ${propiedad.nombre}")
+            // El color va en el GlyphLayout: worldFont.color no tiñe un layout ya hecho.
+            val layout = GlyphLayout(worldFont, "Edificio de ${propiedad.nombre}", Color.GOLD, 0f, Align.left, false)
             val bgW = layout.width + 80f
             val bgH = layout.height + 40f
 
@@ -2000,17 +2015,10 @@ class GameScreen(game: Main) : BaseScreen(game, ExtendViewport(800f, 480f)) {
                         RivalState.posee(entry.propiedad.id)) continue
                     // Culling 2D usando coordenadas de la ETIQUETA
                     if (!isVisible(entry.lWorldX, entry.lWorldY, entry.nameBgW * 0.9f, entry.nameBgH * 0.9f)) continue
-                    r.batch.draw(
-                        labelBgTexture,
-                        entry.lWorldX - (entry.nameBgW / 2f),
-                        entry.lWorldY - (entry.nameBgH / 2f),
-                        entry.nameBgW,
-                        entry.nameBgH
-                    )
+                    dibujarPildora(r.batch, pildoraEdificio, entry.lWorldX, entry.lWorldY, entry.nameBgW, entry.nameBgH)
                 }
 
-                // PASO C: Textos (la fuente mantiene el color internamente)
-                worldFont.color = Color.GOLD
+                // PASO C: Textos, en dorado (el color viene en nameLayout)
                 for (entry in renderEntries) {
                     if (entry.propiedad.comprada || GestorCuadrillas.trabajo(entry.propiedad.id) != null ||
                         RivalState.posee(entry.propiedad.id)) continue
@@ -2024,9 +2032,8 @@ class GameScreen(game: Main) : BaseScreen(game, ExtendViewport(800f, 480f)) {
                 r.batch.color = Color.WHITE
                 for (d in decoracionesEnMapa) {
                     if (d.decoracion.comprada || !isVisible(d.centroX, d.centroY, d.nameBgW, d.nameBgH)) continue
-                    r.batch.draw(labelBgTexture, d.centroX - d.nameBgW / 2f, d.centroY - d.nameBgH / 2f, d.nameBgW, d.nameBgH)
+                    dibujarPildora(r.batch, pildoraDecoracion, d.centroX, d.centroY, d.nameBgW, d.nameBgH)
                 }
-                worldFont.color = Color.CYAN
                 for (d in decoracionesEnMapa) {
                     if (d.decoracion.comprada || !isVisible(d.centroX, d.centroY, d.nameBgW, d.nameBgH)) continue
                     worldFont.draw(r.batch, d.nameLayout, d.centroX - d.nameLayout.width / 2f, d.centroY + d.nameLayout.height / 2f)
@@ -2050,12 +2057,12 @@ class GameScreen(game: Main) : BaseScreen(game, ExtendViewport(800f, 480f)) {
                 val trabajo = GestorCuadrillas.trabajo(entry.propiedad.id) ?: continue
                 if (!isVisible(entry.lWorldX, entry.lWorldY, entry.nameBgW, entry.nameBgH)) continue
                 val turno = GestorCuadrillas.posicionEnCola(entry.propiedad.id)
+                worldFont.color = Color.ORANGE // antes de setText: el layout toma el color de la fuente
                 glyph.setText(worldFont, if (turno > 0) "En cola $turno" else "En obra ${TiemposDeObra.texto(trabajo.restante)}")
                 val x = entry.lWorldX
                 val y = entry.lWorldY + entry.nameBgH * 1.2f
                 r.batch.color = Color.WHITE
-                r.batch.draw(labelBgTexture, x - glyph.width / 2f - 40f, y - glyph.height / 2f - 20f, glyph.width + 80f, glyph.height + 40f)
-                worldFont.color = Color.ORANGE
+                dibujarPildora(r.batch, pildoraObra, x, y, glyph.width + 80f, glyph.height + 40f)
                 worldFont.draw(r.batch, glyph, x - glyph.width / 2f, y + glyph.height / 2f)
             }
             worldFont.color = Color.WHITE
@@ -2459,7 +2466,7 @@ class GameScreen(game: Main) : BaseScreen(game, ExtendViewport(800f, 480f)) {
         if (coinAnimatorLazy.isInitialized()) coinAnimator.dispose()
         bubbleTextureCargada?.dispose()
         worldFont.dispose()
-        labelBgTexture.dispose()
+        EstiloUI.dispose() // diálogo y píldoras de las etiquetas (#12)
         decoracionTextureCache.values.forEach { it?.dispose() }
         decoracionTextureCache.clear()
         // Un nivel sin fachada propia comparte la textura del nivel 1: liberar cada una una vez.

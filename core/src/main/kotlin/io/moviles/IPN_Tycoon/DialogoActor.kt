@@ -4,30 +4,39 @@ import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.Pixmap
 import com.badlogic.gdx.graphics.Texture
-import com.badlogic.gdx.graphics.g2d.BitmapFont
 import com.badlogic.gdx.graphics.g2d.TextureRegion
 import com.badlogic.gdx.scenes.scene2d.Group
+import com.badlogic.gdx.scenes.scene2d.actions.Actions
 import com.badlogic.gdx.scenes.scene2d.ui.Image
 import com.badlogic.gdx.scenes.scene2d.ui.Label
+import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.scenes.scene2d.ui.TextField
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable
 import com.badlogic.gdx.utils.Align
+import com.badlogic.gdx.utils.Scaling
 import io.moviles.IPN_Tycoon.theme.ThemeManager
 import ktx.scene2d.Scene2DSkin
 
+/**
+ * Cuadro de diálogo de los personajes (tutorial e introducción): caja azul noche,
+ * placa verde con el nombre de quien habla, texto en Fredoka y un indicador
+ * naranja cuando se puede avanzar. Con el tema Atardecer Guinda toma los colores
+ * de su paleta ([aplicarTemaActual]).
+ */
 class DialogoActor(
-    private val font: BitmapFont,
     private val textureManager: (String) -> TextureRegion
 ) : Group() {
 
     private val labelTexto: Label
     private val labelNombre: Label
+    private val placaNombre: Table
     private val labelPromptInput: Label // Etiqueta superior para guiar el input
     private val imagenPersonaje = Image()
-    private val fondoBordeGuinda: Image
-    private val fondoBlancoInterno: Image
+    private val caja: Image
+    private val indicador: Table
+    private val labelPista: Label
+    private val flecha: Image
     private val inputNombre: TextField
-    private val fondoInput: Image
     private val overlayOscuro: Image // Para oscurecer el fondo al escribir
 
     var alTerminarNombre: ((String) -> Unit)? = null
@@ -51,9 +60,7 @@ class DialogoActor(
     }
 
     init {
-        val guindaIPN = Color.valueOf("660000")
-        val blancoPuro = Color.WHITE
-        val negroPuro = Color.BLACK
+        val c = coloresDelTema()
 
         // --- OVERLAY ---
         overlayOscuro = Image(TextureRegionDrawable(whiteRegion)).apply {
@@ -62,56 +69,44 @@ class DialogoActor(
             setFillParent(true)
         }
 
-        // --- STYLES ---
-        val estiloTexto = Label.LabelStyle(font, negroPuro)
-        labelTexto = Label("", estiloTexto).apply {
+        // --- CAJA, PLACA Y TEXTO ---
+        caja = Image(EstiloUI.panelDialogo(c))
+
+        labelNombre = Label("", Label.LabelStyle(EstiloUI.fuente(17, contorno = true), c.nombre))
+        placaNombre = Table().apply {
+            background = EstiloUI.placa(c)
+            add(labelNombre).pad(0f, 6f, 0f, 6f)
+        }
+
+        labelTexto = Label("", Label.LabelStyle(EstiloUI.fuente(17), c.texto)).apply {
             wrap = true
             setAlignment(Align.topLeft)
-            setFontScale(1.2f)
         }
 
-        val estiloNombre = Label.LabelStyle(font, negroPuro)
-        labelNombre = Label("", estiloNombre).apply {
-            setAlignment(Align.left)
-            setFontScale(1.3f)
+        // "Toca para continuar ▸" en naranja, con un pequeño rebote
+        labelPista = Label("Toca para continuar", Label.LabelStyle(EstiloUI.fuente(12), c.pista))
+        flecha = Image(EstiloUI.icono("ic_play")).apply {
+            color = c.flecha
+            setScaling(Scaling.fit)
+        }
+        indicador = Table().apply {
+            add(labelPista).padRight(6f)
+            add(flecha).size(14f)
+            pack()
+            isVisible = false
         }
 
-        labelPromptInput = Label("", Label.LabelStyle(font, Color.WHITE)).apply {
+        labelPromptInput = Label("", Label.LabelStyle(EstiloUI.fuente(24, contorno = true), c.nombre)).apply {
             setAlignment(Align.center)
-            setFontScale(1.5f)
             isVisible = false
         }
-
-        // --- BACKGROUNDS ---
-        fondoBordeGuinda = Image(TextureRegionDrawable(whiteRegion)).apply { color = guindaIPN }
-        fondoBlancoInterno = Image(TextureRegionDrawable(whiteRegion)).apply { color = blancoPuro }
-        fondoInput = Image(TextureRegionDrawable(whiteRegion)).apply {
-            color = Color.valueOf("F5F5F5")
-            isVisible = false
-        }
-
-        // --- LAYOUT ---
-        fondoBordeGuinda.setSize(760f, 160f)
-        fondoBordeGuinda.setPosition(20f, 20f)
-        fondoBlancoInterno.setSize(752f, 152f)
-        fondoBlancoInterno.setPosition(24f, 24f)
-        labelNombre.setPosition(50f, 135f)
-        labelTexto.setSize(700f, 90f)
-        labelTexto.setPosition(50f, 40f)
 
         inputNombre = TextField("", Scene2DSkin.defaultSkin).apply {
             isVisible = false
-            setSize(500f, 80f)
+            setSize(440f, 64f)
             setAlignment(Align.center)
             messageText = "Escribe aquí..."
-
-            val style = TextField.TextFieldStyle(this.style)
-            style.font = font
-            style.fontColor = blancoPuro
-            style.focusedFontColor = blancoPuro
-            style.messageFontColor = Color.LIGHT_GRAY
-            style.cursor = Scene2DSkin.defaultSkin.newDrawable("white", Color.GOLD).apply { minWidth = 3f }
-            this.style = style
+            style = estiloCampo(style, c)
 
             addListener(object : com.badlogic.gdx.scenes.scene2d.InputListener() {
                 override fun keyDown(event: com.badlogic.gdx.scenes.scene2d.InputEvent?, keycode: Int): Boolean {
@@ -125,16 +120,14 @@ class DialogoActor(
         }
 
         imagenPersonaje.setSize(280f, 280f)
-        imagenPersonaje.setPosition(500f, 170f)
 
         // --- HIERARCHY ---
         addActor(overlayOscuro)
         addActor(imagenPersonaje)
-        addActor(fondoBordeGuinda)
-        addActor(fondoBlancoInterno)
-        addActor(labelNombre)
+        addActor(caja)
+        addActor(placaNombre)
         addActor(labelTexto)
-        addActor(fondoInput)
+        addActor(indicador)
         addActor(inputNombre)
         addActor(labelPromptInput)
 
@@ -151,6 +144,20 @@ class DialogoActor(
         })
     }
 
+    private fun coloresDelTema() = EstiloUI.coloresDialogo(ThemeManager.isAtardecerGuinda, ThemeManager.palette)
+
+    private fun estiloCampo(base: TextField.TextFieldStyle, c: EstiloUI.ColoresDialogo) =
+        TextField.TextFieldStyle(base).apply {
+            font = EstiloUI.fuente(22)
+            messageFont = EstiloUI.fuente(22)
+            fontColor = c.campoTexto
+            focusedFontColor = c.campoTexto
+            messageFontColor = c.campoAyuda
+            background = EstiloUI.campoTexto(c)
+            focusedBackground = EstiloUI.campoTexto(c)
+            cursor = Scene2DSkin.defaultSkin.newDrawable("white", c.campoBorde).apply { minWidth = 3f }
+        }
+
     override fun sizeChanged() {
         super.sizeChanged()
         actualizarPosicionesLayout()
@@ -162,24 +169,19 @@ class DialogoActor(
         val offsetX = ((currentW - 800f) / 2f).coerceAtLeast(0f)
 
         overlayOscuro.setBounds(0f, 0f, currentW, currentH)
-        fondoBordeGuinda.setPosition(offsetX + 20f, 20f)
-        fondoBlancoInterno.setPosition(offsetX + 24f, 24f)
-        labelNombre.setPosition(offsetX + 50f, 135f)
-        labelTexto.setPosition(offsetX + 50f, 40f)
+        caja.setBounds(offsetX + 20f, 16f, 760f, 150f)
+        placaNombre.pack()
+        placaNombre.setPosition(offsetX + 40f, 16f + 150f - placaNombre.height * 0.5f)
+        labelTexto.setBounds(offsetX + 44f, 40f, 712f, 98f)
+        indicador.setPosition(offsetX + 780f - 20f - indicador.width, 26f)
         imagenPersonaje.setPosition(offsetX + 500f, 170f)
 
         if (inputNombre.isVisible) {
             val centroX = currentW / 2f
             val posYInput = 320f
             labelPromptInput.pack()
-            labelPromptInput.setPosition(centroX - labelPromptInput.width / 2f, posYInput + 100f)
+            labelPromptInput.setPosition(centroX - labelPromptInput.width / 2f, posYInput + 84f)
             inputNombre.setPosition(centroX - inputNombre.width / 2f, posYInput)
-            fondoInput.setBounds(
-                inputNombre.x - 10f,
-                inputNombre.y - 10f,
-                inputNombre.width + 20f,
-                inputNombre.height + 20f
-            )
         }
     }
 
@@ -192,17 +194,17 @@ class DialogoActor(
         actualizarContenido()
     }
 
+    /** El nombre del jugador puede activar Atardecer Guinda a mitad de la introducción. */
     fun aplicarTemaActual() {
-        val paleta = ThemeManager.palette
-        val tematico = ThemeManager.isAtardecerGuinda
-        val texto = Color.valueOf(paleta.dialogText)
-        val acento = if (tematico) Color.valueOf(paleta.warmYellow) else Color.WHITE
-        fondoBordeGuinda.color = Color.valueOf(paleta.dialogBorder)
-        fondoBlancoInterno.color = Color.valueOf(paleta.dialogBg)
-        fondoInput.color = Color.valueOf(if (tematico) paleta.dialogBorder else "F5F5F5")
-        labelNombre.style = Label.LabelStyle(font, if (tematico) acento else texto)
-        labelTexto.style = Label.LabelStyle(font, texto)
-        labelPromptInput.style = Label.LabelStyle(font, acento)
+        val c = coloresDelTema()
+        caja.drawable = EstiloUI.panelDialogo(c)
+        placaNombre.background = EstiloUI.placa(c)
+        labelNombre.style = Label.LabelStyle(labelNombre.style.font, c.nombre)
+        labelTexto.style = Label.LabelStyle(labelTexto.style.font, c.texto)
+        labelPromptInput.style = Label.LabelStyle(labelPromptInput.style.font, c.nombre)
+        labelPista.style = Label.LabelStyle(labelPista.style.font, c.pista)
+        flecha.color = c.flecha
+        inputNombre.style = estiloCampo(inputNombre.style, c)
     }
 
     private fun actualizarContenido() {
@@ -217,6 +219,7 @@ class DialogoActor(
         } catch (e: Exception) {}
 
         labelNombre.setText(actual.nombre)
+        actualizarPosicionesLayout() // la placa cambia de ancho con el nombre
 
         var textoFinal = actual.texto
         variables.forEach { (clave, valor) -> textoFinal = textoFinal.replace("{$clave}", valor) }
@@ -225,6 +228,7 @@ class DialogoActor(
         caracteresVisibles = 0
         tiempoAcumulado = 0f
         labelTexto.setText("")
+        mostrarIndicador(false)
 
         if (actual.tipo == TipoDialogo.INPUT) {
             prepararInput(textoFinal)
@@ -233,10 +237,23 @@ class DialogoActor(
         }
     }
 
+    /** El indicador aparece (con rebote) cuando ya se mostró todo el texto. */
+    private fun mostrarIndicador(visible: Boolean) {
+        if (indicador.isVisible == visible) return
+        indicador.isVisible = visible
+        indicador.clearActions()
+        if (visible) {
+            val y = indicador.y
+            indicador.addAction(Actions.forever(Actions.sequence(
+                Actions.moveTo(indicador.x, y + 3f, 0.35f),
+                Actions.moveTo(indicador.x, y, 0.35f)
+            )))
+        }
+    }
+
     private fun prepararInput(pregunta: String) {
         overlayOscuro.isVisible = true
         inputNombre.isVisible = true
-        fondoInput.isVisible = true
         labelPromptInput.isVisible = true
         inputNombre.text = ""
 
@@ -251,7 +268,6 @@ class DialogoActor(
     private fun ocultarInput() {
         overlayOscuro.isVisible = false
         inputNombre.isVisible = false
-        fondoInput.isVisible = false
         labelPromptInput.isVisible = false
         // Ocultar teclado físicamente en Android
         Gdx.input.setOnscreenKeyboardVisible(false)
@@ -268,6 +284,8 @@ class DialogoActor(
                 labelTexto.setText(textoCompleto.substring(0, caracteresVisibles))
                 tiempoAcumulado = 0f
             }
+        } else if (!inputNombre.isVisible) {
+            mostrarIndicador(true)
         }
     }
 

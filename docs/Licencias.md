@@ -15,6 +15,8 @@ El código de IPN Tycoon (EDU_Tycoon) se distribuye bajo la **licencia MIT**.
 |---|---|---|---|
 | Archivos de mapa | Mapas del juego | Equipo del repositorio original (EmmanuelJuarez14/EDU_Tycoon) | MIT, la del proyecto |
 | `assets.txt` | Índice de recursos | Generado automáticamente por la tarea `generateAssetList` de Gradle. No se versiona (está en `.gitignore`) | No aplica |
+| `fuentes/FredokaOne-Regular.ttf` | Fuente del diálogo de los personajes y de las etiquetas del mapa (#12) | The Fredoka Project Authors (https://github.com/hafontia/Fredoka-One) | SIL Open Font License 1.1; el texto completo está en `fuentes/OFL-Fredoka.txt`, que debe acompañar a la fuente |
+| `ui/ic_play.png` | Flecha del indicador «Toca para continuar» (#12) | Dibujada con código (Python y PIL) en el #12; el generador quedó en el historial del PR (commit `30a8aab`) | MIT, la del proyecto |
 
 Recursos de Android en `android/res/` (ícono `logo_app`, textos, tema): procedencia del repositorio original, licencia MIT del proyecto.
 
