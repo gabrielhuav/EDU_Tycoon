@@ -324,3 +324,28 @@ Esta matriz cubre el flujo principal, estados límite, ciclo de vida y accesibil
 | **TEM-04** | Guardar y recargar | Guardar el slot, reiniciar el proceso con la APK debug normal y cargar el slot. | El tema se aplica antes de mostrar el campus cargado. | El slot conservó el jugador y el saldo de $50,000,000 y abrió con el HUD temático. | **PASS** |
 | **TEM-05** | Compra y recolección | Comprar Biblioteca Central con una cuadrilla, terminar la obra y cobrar su burbuja. | Las fichas vuelan al HUD y se acredita el monto exacto. | Se vieron las fichas voladoras. Biblioteca abonó $35,000, y la ventana mostró un saldo final de $47,800,000. | **PASS** |
 | **TEM-06** | Partida posterior | Volver al menú desde la partida temática e iniciar otra partida. | El HUD recupera la paleta IPN y la tarjeta DINERO. | El campus nuevo mostró las tarjetas azules y el título DINERO. | **PASS** |
+
+# Matriz de pruebas — Cámara y renderizado del campus (#15)
+
+## Entorno
+
+- Base `edbd3f2`, con el #16 integrado. AVD Small Phone API 35 (`emulator-5556`), 1280 × 720, 60 Hz y renderizado por software (SwiftShader).
+- APK de depuración, partida sin rival y reloj en pausa a las 08:20 para medir la cámara. Se tomaron tres muestras de 74 fotogramas presentados por `SurfaceView` para cada condición. Los intervalos de presentación describen la cadencia en este entorno. La latencia del toque quedó fuera de la medición.
+- Pasaron 255 pruebas, con una preexistente omitida y sin fallos. Compilaron Kotlin de Android y la APK de depuración.
+
+| Condición | FPS por muestra | Percentil 95 del intervalo por muestra |
+|---|---|---|
+| Vista inicial, quieto | 58,2 / 59,9 / 56,9 | 20,1 / 17,9 / 24,5 ms |
+| Máximo alejamiento, quieto | 59,1 / 58,4 / 59,1 | 18,3 / 18,7 / 18,7 ms |
+| Máximo alejamiento, arrastrando | 59,2 / 55,4 / 58,5 | 19,0 / 31,7 / 18,4 ms |
+
+La comparación con el mapa anterior está en la [nota técnica de la Entrega 3](entrega-3.md).
+
+## Pruebas manuales
+
+| ID | Escenario | Pasos | Resultado esperado | Resultado real | Estado |
+|---|---|---|---|---|:---:|
+| **CP-E3-05** | Zoom y arrastre | Alejar al máximo con un pellizco y hacer tres arrastres horizontales alternos de 530 px. | La cámara cambia de escala y desplaza el mapa en ambos sentidos. | El mapa siguió los arrastres al máximo alejamiento. Se registraron 55,4 a 59,2 FPS en las tres muestras de arrastre. | **PASS** |
+| **CP-E3-06** | Cuatro extremos del campus | Mantener el alejamiento máximo. Arrastrar hasta cada esquina y repetir un gesto hacia fuera. | La cámara se limita a los bordes y el césped mantiene cobertura. | Se vio césped continuo en los cuatro encuadres. El gesto adicional mantuvo el encuadre visible en cada extremo. | **PASS** |
+| **CP-E3-07** | Selección con el mapa actual | Tras alejar y arrastrar, volver a la plaza y tocar Biblioteca Central. | Se abre la ficha del edificio a través de su zona táctil. | Se abrió la ficha de Biblioteca Central al máximo alejamiento. En el TMX se verificó que se conservan los 280 sprites de `Logica_Clics` y los 105 objetos con volteo vertical. | **PASS** |
+| **CP-E3-08** | Regresión del tema del #16 | Reiniciar la app y cargar el slot temático del QA anterior. | El juego carga el campus y aplica el tema de la partida. | Se restauró la partida con el HUD Atardecer Guinda, 350 alumnos y $47,80 M de saldo. | **PASS** |

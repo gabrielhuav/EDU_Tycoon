@@ -6,6 +6,8 @@
 
 **Construye tu propio Politécnico, escuela por escuela, y gánale el campus al Instituto Rival.**
 
+**Español** · [English](README_EN.md)
+
 <a href="https://play.google.com/store/apps/details?id=io.moviles.IPN_Tycoon"><img src="https://play.google.com/intl/en_us/badges/static/images/badges/es-419_badge_web_generic.png" alt="Disponible en Google Play" height="80"></a>
 
 ![Android](https://img.shields.io/badge/Android-5.0%2B-3DDC84?logo=android&logoColor=white)
@@ -84,6 +86,7 @@ empieza por la
 | [`README_for_IAs/`](README_for_IAs/README.md) | Entorno, estructura del proyecto, publicación en Play y migración a otra PC |
 | [`docs/rival-ia.md`](docs/rival-ia.md) | Diseño del Instituto Rival y del mercado de alumnos |
 | [`docs/pruebas.md`](docs/pruebas.md) | Matriz de pruebas automáticas y manuales |
+| [`docs/entrega-3.md`](docs/entrega-3.md) | Nota técnica bilingüe sobre el renderizado y la cámara del campus |
 | [`docs/evidencia/`](docs/evidencia/) | Registros de texto de las pruebas |
 
 ## Cómo contribuir
