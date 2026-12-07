@@ -240,3 +240,6 @@ docs/**/*.jpeg
 docs/**/*.gif
 docs/**/*.webp
 docs/**/*.mp4
+
+# Notas que dejan los agentes de IA (planes y recorridos); no son parte del proyecto.
+.artifacts/
