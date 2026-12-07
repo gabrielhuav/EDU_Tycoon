@@ -22,5 +22,11 @@ data class EscuelaEntity(
     /** Estado serializado del Instituto Rival (ver RivalState.serializar). Vacio = partida sin rival. */
     val rivalJson: String      = "",
     /** Puntos de reputación ganados o perdidos en los eventos de decisión (GameState.reputacionBonus). */
-    val reputacionBonus: Int   = 0
+    val reputacionBonus: Int   = 0,
+    /** Cuadrillas y obras en curso (ver GestorCuadrillas.exportar). Vacío = sin obras. */
+    val obrasJson: String      = "",
+    /** Progreso del administrador (ver ProgresoAdministrador.serializar). Vacío = progreso inicial. */
+    val progresoJson: String   = "",
+    /** IDs de decoraciones instaladas en el campus (ver DecoracionRepository.serializar). */
+    val decoracionesJson: String = ""
 )

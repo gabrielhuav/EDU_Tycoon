@@ -50,6 +50,7 @@ object AudioManager {
      */
     fun iniciarMusicaAmbiental(rutaArchivo: String = "Route 1 Morning Breeze.mp3") {
         pistaActual = rutaArchivo
+        musicaSuspendida = false
 
         try {
             // Protección ante entornos de pruebas unitarias headless donde Gdx.audio o Gdx.files son nulos
@@ -79,10 +80,25 @@ object AudioManager {
     /**
      * Sincroniza el volumen y reproducción de la pista de fondo con el estado del audio.
      */
+    /**
+     * true en el campus, donde suena el ambiente de AudioAmbiente: la música de los
+     * menús no se reanuda aunque se vuelva a activar el audio.
+     */
+    var musicaSuspendida: Boolean = false
+        private set
+
+    /** Pausa la música de los menús hasta el siguiente [iniciarMusicaAmbiental]. */
+    fun suspenderMusicaAmbiental() {
+        musicaSuspendida = true
+        try { musicaFondo?.pause() } catch (_: Exception) {}
+    }
+
     private fun aplicarVolumenAMusica() {
         try {
             musicaFondo?.let { music ->
-                if (audioHabilitado) {
+                if (musicaSuspendida) {
+                    music.pause()
+                } else if (audioHabilitado) {
                     music.volume = volumenMaster
                     if (!music.isPlaying) {
                         music.play()

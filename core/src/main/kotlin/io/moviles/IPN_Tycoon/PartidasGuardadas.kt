@@ -11,6 +11,8 @@ import com.badlogic.gdx.scenes.scene2d.ui.TextButton.TextButtonStyle
 import com.badlogic.gdx.scenes.scene2d.utils.NinePatchDrawable
 import com.badlogic.gdx.utils.Align
 import com.badlogic.gdx.utils.Scaling
+import io.moviles.IPN_Tycoon.theme.AtardecerThemeUi
+import io.moviles.IPN_Tycoon.theme.ThemeManager
 import ktx.actors.onChange
 import ktx.app.clearScreen
 import ktx.assets.toInternalFile
@@ -22,6 +24,7 @@ class PartidasGuardadas(game: Main) : BaseScreen(game) {
 
     private var titleFont: BitmapFont? = null
     private var infoFont: BitmapFont? = null
+    private var volverFont: BitmapFont? = null
 
     private val backgroundTexture: Texture by lazy {
         Texture("background.png".toInternalFile()).apply {
@@ -62,8 +65,9 @@ class PartidasGuardadas(game: Main) : BaseScreen(game) {
 
     override fun show() {
         super.show()
-        titleFont = generateFont(16)
-        infoFont  = generateFont(12)
+        if (titleFont == null) titleFont = generateFont(16)
+        if (infoFont == null) infoFont = generateFont(12)
+        if (volverFont == null) volverFont = generateFont(18)
         loadSlots()
     }
 
@@ -79,13 +83,15 @@ class PartidasGuardadas(game: Main) : BaseScreen(game) {
     private fun buildUI() {
         stage.clear()
 
+        val tematico = ThemeManager.isAtardecerGuinda
+        val paleta = ThemeManager.palette
         val drawable = NinePatchDrawable(NinePatch(buttonTexture, 4, 4, 4, 4))
 
         val btnStyle = TextButtonStyle().apply {
             font = titleFont
-            up   = drawable
-            over = drawable.tint(Color.valueOf("d1e8b2"))
-            down = drawable.tint(Color.valueOf("a0a0a0"))
+            up   = if (tematico) drawable.tint(Color.valueOf(paleta.buttonFill)) else drawable
+            over = drawable.tint(Color.valueOf(if (tematico) paleta.buttonHighlight else "d1e8b2"))
+            down = drawable.tint(Color.valueOf(if (tematico) paleta.buttonShadow else "a0a0a0"))
         }
 
         val borrarStyle = TextButtonStyle().apply {
@@ -95,12 +101,11 @@ class PartidasGuardadas(game: Main) : BaseScreen(game) {
             down = drawable.tint(Color.valueOf("aa2222"))
         }
 
-        val volverFont = generateFont(18) // Revertido a 18
         val volverStyle = TextButtonStyle().apply {
             font = volverFont
-            up   = drawable
-            over = drawable.tint(Color.valueOf("d1e8b2"))
-            down = drawable.tint(Color.valueOf("a0a0a0"))
+            up   = if (tematico) drawable.tint(Color.valueOf(paleta.buttonFill)) else drawable
+            over = drawable.tint(Color.valueOf(if (tematico) paleta.buttonHighlight else "d1e8b2"))
+            down = drawable.tint(Color.valueOf(if (tematico) paleta.buttonShadow else "a0a0a0"))
         }
 
         val infoStyle = Label.LabelStyle(infoFont, Color.WHITE)
@@ -112,6 +117,7 @@ class PartidasGuardadas(game: Main) : BaseScreen(game) {
                 image(backgroundTexture) {
                     setScaling(Scaling.fill)
                     setAlign(Align.center)
+                    if (tematico) color = Color.WHITE.cpy().lerp(Color.valueOf(paleta.coralPink), 0.45f)
                 }
 
                 table {
@@ -198,11 +204,12 @@ class PartidasGuardadas(game: Main) : BaseScreen(game) {
                 if (ok) { gameScreen.modoCarga = true; game.setScreen<GameScreen>() }
             }
         } else {
-            GameState.reset(GameState.DINERO_INICIAL_REAL); GameState.slotActual = slotNum
-            io.moviles.IPN_Tycoon.rival.RivalState.reset()
-            PropiedadRepository.resetProgress()
-            gameScreen.modoCarga = false
-            game.setScreen<GameScreen>()
+            // Slot vacío: partida nueva, primero se elige la dificultad del rival.
+            DificultadRivalWindow { opcion ->
+                NuevaPartida.iniciar(opcion, slot = slotNum)
+                gameScreen.modoCarga = false
+                game.setScreen<GameScreen>()
+            }.also(AtardecerThemeUi::estilizarVentana).show(stage)
         }
     }
 
@@ -238,5 +245,6 @@ class PartidasGuardadas(game: Main) : BaseScreen(game) {
         buttonTexture.dispose()
         titleFont?.dispose()
         infoFont?.dispose()
+        volverFont?.dispose()
     }
 }

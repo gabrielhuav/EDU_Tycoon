@@ -3,12 +3,14 @@ package io.moviles.IPN_Tycoon
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.Stage
 import com.kotcrab.vis.ui.widget.VisWindow
+import io.moviles.IPN_Tycoon.theme.AtardecerThemeUi
 import ktx.actors.onChange
 import ktx.scene2d.*
 
 class PauseMenuWindow(
     private val game: Main,
-    private val onGoToMainMenu: () -> Unit
+    private val onGoToMainMenu: () -> Unit,
+    private val onOpenDecoraciones: () -> Unit = {}
 ) : VisWindow("  MENÚ") {
 
     init {
@@ -42,6 +44,15 @@ class PauseMenuWindow(
             }
             row()
 
+            textButton("Decoraciones politécnicas") {
+                color = Color.GOLD
+                onChange {
+                    this@PauseMenuWindow.remove()
+                    onOpenDecoraciones()
+                }
+            }
+            row()
+
             val audioBtn = textButton(io.moviles.IPN_Tycoon.engine.AudioManager.obtenerTextoBoton()) {
                 color = io.moviles.IPN_Tycoon.engine.AudioManager.obtenerColorBoton()
             }
@@ -60,6 +71,11 @@ class PauseMenuWindow(
             }
             row()
 
+            textButton("Inteligencia del rival") {
+                onChange { RivalIAWindow().show(stage) }
+            }
+            row()
+
             textButton("Menu principal") {
                 onChange {
                     this@PauseMenuWindow.remove()
@@ -68,6 +84,7 @@ class PauseMenuWindow(
             }
         }).pad(20f).minWidth(280f)
 
+        AtardecerThemeUi.estilizarVentana(this)
         pack()
         centerWindow()
     }
@@ -110,6 +127,21 @@ class StatsWindow : VisWindow("Estadísticas") {
             label("\$${fmt(st.ingresosCiclo)}").cell(padBottom = 8f)
             row()
 
+            label("Conocimiento:") { color = Color.YELLOW }.cell(padRight = 10f, padBottom = 8f)
+            label("Nivel ${ProgresoAdministrador.nivelConocimiento} (${ProgresoAdministrador.experiencia} XP)").cell(padBottom = 8f)
+            row()
+            label("Energía / Salud:") { color = Color.GREEN }.cell(padRight = 10f, padBottom = 8f)
+            label("${ProgresoAdministrador.energia}/${ProgresoAdministrador.ENERGIA_MAX} · ${ProgresoAdministrador.salud}/${ProgresoAdministrador.SALUD_MAX}").cell(padBottom = 8f)
+            row()
+
+            label("Decoraciones:") { color = Color.GOLD }.cell(padRight = 10f, padBottom = 8f)
+            label("${st.decoraciones}/${DecoracionRepository.decoraciones.size} (+${st.bonoPopularidadPct}% pop.)").cell(padBottom = 8f)
+            row()
+
+            label("Bienestar:") { color = if (st.felicidadEstudiantil >= 65) Color.GREEN else Color.ORANGE }.cell(padRight = 10f, padBottom = 8f)
+            label("${st.felicidadEstudiantil}%").cell(padBottom = 8f)
+            row()
+
             if (Configuracion.rivalActivo) {
                 label("Mercado:") { color = Color.ORANGE }.cell(padRight = 10f, padBottom = 8f)
                 label("Tú ${st.cuotaJugadorPct}% | Rival ${st.cuotaRivalPct}%").cell(padBottom = 8f)
@@ -130,6 +162,7 @@ class StatsWindow : VisWindow("Estadísticas") {
 
         }).pad(20f).minWidth(260f)
 
+        AtardecerThemeUi.estilizarVentana(this)
         pack()
         centerWindow()
     }

@@ -6,6 +6,8 @@
 
 **Construye tu propio Politécnico, escuela por escuela, y gánale el campus al Instituto Rival.**
 
+**Español** · [English](README_EN.md)
+
 <a href="https://play.google.com/store/apps/details?id=io.moviles.IPN_Tycoon"><img src="https://play.google.com/intl/en_us/badges/static/images/badges/es-419_badge_web_generic.png" alt="Disponible en Google Play" height="80"></a>
 
 ![Android](https://img.shields.io/badge/Android-5.0%2B-3DDC84?logo=android&logoColor=white)
@@ -31,6 +33,11 @@ controlado por IA compite contigo por el mismo mercado.
 |---|---|
 | 🏫 **Campus isométrico** | Recorre un mapa del Politécnico con escuelas como ESCOM, Arquitectura, Biológicas, Bioquímica, el Museo o la Cafetería |
 | 🏗️ **Compra y mejora** | Cada edificio sube de nivel, cambia de aspecto y trae más alumnos |
+| 👷 **Cuadrillas de obra** | Las compras y mejoras tardan: una cuadrilla las construye, las demás esperan en cola y puedes contratar más |
+| 🌙 **Día y noche** | De noche los edificios producen a la mitad, salvo que pagues por encender las luces; cada amanecer trae el resumen del día |
+| 📚 **Conocimiento, energía y salud** | Supera los retos de cada edificio para ganar conocimiento y desbloquear mejoras; descansa para recuperar energía y salud |
+| 🫏 **Decoraciones politécnicas** | Instala el Establo de Burritos Blancos, banderas, canchas o la estatua de Cárdenas para subir la popularidad; si creces sin áreas comunes, el alumnado se inconforma y hay paros |
+| 🚪 **Interiores** | Entra a los edificios comprados para ver su interior en cada nivel |
 | 💰 **Burbujas de ingresos** | Cada edificio produce a su ritmo; toca la burbuja de monedas para cobrar |
 | ⏩ **Control del tiempo** | Juega a 1x, acelera a 2x o pausa el ciclo escolar desde el HUD |
 | ⚖️ **Decisiones** | Donaciones dudosas, patrocinios o una visita de la SEP: cada elección mueve tu dinero y tu reputación |
@@ -79,6 +86,7 @@ empieza por la
 | [`README_for_IAs/`](README_for_IAs/README.md) | Entorno, estructura del proyecto, publicación en Play y migración a otra PC |
 | [`docs/rival-ia.md`](docs/rival-ia.md) | Diseño del Instituto Rival y del mercado de alumnos |
 | [`docs/pruebas.md`](docs/pruebas.md) | Matriz de pruebas automáticas y manuales |
+| [`docs/entrega-3.md`](docs/entrega-3.md) | Nota técnica bilingüe sobre el renderizado y la cámara del campus |
 | [`docs/evidencia/`](docs/evidencia/) | Registros de texto de las pruebas |
 
 ## Cómo contribuir

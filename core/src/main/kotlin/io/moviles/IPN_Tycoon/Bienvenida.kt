@@ -10,6 +10,7 @@ import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton.TextButtonStyle
 import com.badlogic.gdx.scenes.scene2d.utils.NinePatchDrawable
 import com.badlogic.gdx.utils.Scaling
+import io.moviles.IPN_Tycoon.theme.ThemeManager
 import ktx.actors.onChange
 import ktx.app.clearScreen
 import ktx.assets.toInternalFile
@@ -68,15 +69,19 @@ class Bienvenida(game: Main) : BaseScreen(game) {
 
     override fun show() {
         super.show()
-        pixelFont = generatePixelFont()
+        stage.clear()
+        if (pixelFont == null) pixelFont = generatePixelFont()
+
+        val tematico = ThemeManager.isAtardecerGuinda
+        val paleta = ThemeManager.palette
 
         // --- STYLES ---
         val pixelDrawable = NinePatchDrawable(NinePatch(pixelTexture, 5, 5, 5, 5))
         val pixelButtonStyle = TextButtonStyle().apply {
             font = pixelFont
-            up = pixelDrawable
-            over = pixelDrawable.tint(Color.valueOf("d1e8b2"))
-            down = pixelDrawable.tint(Color.valueOf("a0a0a0"))
+            up = if (tematico) pixelDrawable.tint(Color.valueOf(paleta.buttonFill)) else pixelDrawable
+            over = pixelDrawable.tint(Color.valueOf(if (tematico) paleta.buttonHighlight else "d1e8b2"))
+            down = pixelDrawable.tint(Color.valueOf(if (tematico) paleta.buttonShadow else "a0a0a0"))
         }
 
         // --- UI LAYOUT ---
@@ -84,7 +89,10 @@ class Bienvenida(game: Main) : BaseScreen(game) {
             stack {
                 setFillParent(true)
                 backgroundTexture?.let {
-                    image(it) { setScaling(Scaling.fill) }
+                    image(it) {
+                        setScaling(Scaling.fill)
+                        if (tematico) color = Color.WHITE.cpy().lerp(Color.valueOf(paleta.coralPink), 0.45f)
+                    }
                 }
                 table {
                     setFillParent(true)
