@@ -131,21 +131,23 @@ git). Para regenerarlo en otra versión, ver [04](04-publicacion-play.md).
 
 ### `useLegacyPackaging`
 
-El manifest fusionado sale con `android:extractNativeLibs="true"`, porque AGP usa
-empaquetado legacy por defecto cuando `minSdk < 23` (aquí es 21). Las `.so` van
-comprimidas y se extraen al instalar.
+El manifest fusionado sale con `android:extractNativeLibs="true"`: las `.so` van
+comprimidas y se extraen al instalar. Hasta la 1.3.1 era lo que AGP hacía por
+defecto con `minSdk 21`. En la 1.4 el minSdk subió a 24, y desde 23 AGP deja de
+hacerlo, así que `android/build.gradle` lo fija con `useLegacyPackaging = true`
+para no cambiar el empaquetado en pleno release.
 
 **Esto no incumple el requisito de 16 KB**, que se mide por la alineación ELF y
 ya está bien. Pero la configuración que Google documenta como la correcta es sin
-comprimir. Sería una línea dentro del bloque `packagingOptions` existente:
+comprimir: basta cambiar a `false` esa línea del bloque `packagingOptions`.
 
 ```groovy
 jniLibs { useLegacyPackaging = false }
 ```
 
-Con entrega por AAB no rompe Android 5.x: bundletool comprime las libs en los
-APK que genera para dispositivos anteriores a API 23. Se dejó sin aplicar para no
-cambiar el artefacto en pleno release.
+Con minSdk 24 ya no hay dispositivos anteriores a API 23 que cuidar. Antes de
+cambiarlo, prueba el release en el emulador de 16 KB, porque las `.so` pasarían
+a cargarse directo del APK.
 
 ### Prueba en hardware real
 

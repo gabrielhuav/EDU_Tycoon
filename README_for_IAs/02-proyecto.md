@@ -45,7 +45,7 @@ Ojo con dos cosas que no son como en un proyecto Android típico:
 | libGDX | 1.14.0 | `gradle.properties` → `gdxVersion` |
 | compileSdk | 36 | `android/build.gradle` |
 | targetSdk | 36 | `android/build.gradle` |
-| minSdk | 21 | `android/build.gradle` |
+| minSdk | 24 | `android/build.gradle` |
 | versionCode | 6 | `android/build.gradle` |
 | versionName | 1.4 | `android/build.gradle` |
 | Esquema de Room | 9 | `AppDatabase.kt` (`version = 9`) |

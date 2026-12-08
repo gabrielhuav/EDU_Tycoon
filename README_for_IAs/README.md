@@ -112,14 +112,17 @@ debug en cada PR y en cada push a `main`.
 ## La 1.4
 
 Es la primera versión con todo lo anterior: `versionCode 6`, `versionName 1.4`.
-Se preparó el 7 dic 2026 para la prueba cerrada (Alpha); confirma en Play Console
-si ya se subió y si pasó a producción. Detalles en [04](04-publicacion-play.md):
+Se envió a revisión el 8 dic 2026, en producción y en la prueba cerrada (Alpha);
+confirma en Play Console que Google la aprobó. Detalles en [04](04-publicacion-play.md):
 
 - **Peso.** Se comprimieron los PNG y la descarga quedó en **84 MB**. Play acepta
   como máximo 200 MB, y sin comprimir habría quedado en unos 260 MB.
 - **Música.** Se retiró `Route 1 Morning Breeze.mp3`, que tenía riesgo alto en
   [`docs/Licencias.md`](../docs/Licencias.md). Los menús usan `audio/campus.ogg`.
-- **Llave.** Sigue solo en la laptop vieja, y la 1.4 se firma ahí.
+- **minSdk 24.** Lo exige la protección automática de Play, que rechazó el
+  primer AAB, con minSdk 21.
+- **Llave.** Sigue solo en la laptop vieja, y la 1.4 se firmó ahí con
+  `jarsigner`.
 
 ## Lo que quedó pendiente
 

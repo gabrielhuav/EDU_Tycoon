@@ -6,7 +6,7 @@
 |---|---|
 | Nombre en Play | **EDU Tycoon** |
 | Paquete | `io.moviles.IPN_Tycoon` |
-| Estado | Producción con la 1.3.1 (código 5). La 1.4 (código 6) se preparó el 7 dic 2026 para la prueba cerrada (Alpha). Confírmalo en Play Console |
+| Estado | La 1.4 (código 6) se envió a revisión el 8 dic 2026, en producción y en la prueba cerrada (Alpha). La publicación administrada está desactivada, así que sale sola al aprobarse; hasta entonces sigue la 1.3.1 (código 5). Confírmalo en Play Console |
 | Alcance | 21 países o regiones (Play Console, 7 dic 2026) |
 | Cuenta | Gabriel tiene acceso a Play Console |
 
@@ -52,7 +52,7 @@ viaja dentro del bundle. Usa `tools/checkaab.py` (ver [tools/](tools/)).
 | 1.2 | 3 | 13 jun 2026 | 35 |
 | 1.3 | 4 | 22 jun 2026 | 35 |
 | 1.3.1 | 5 | 14 ago 2026 (Alpha), luego Producción | 36 |
-| 1.4 | 6 | Preparada el 7 dic 2026 para Alpha | 36 |
+| 1.4 | 6 | 8 dic 2026, enviada a revisión en Alpha y Producción | 36 |
 
 **Después de la 1.4, la siguiente versión debe usar `versionCode 7` o mayor.**
 Confirma siempre el último código en Play Console antes de subir.
@@ -85,8 +85,14 @@ Es la primera versión con todo lo de los alumnos (ver
    variante release, con R8: una partida creada en la 1.3.1 (Room v4) aparece y
    carga en la 1.4 (Room v9). `MigracionRivalTest` pasa sus 7 pruebas.
 4. **Versión:** `versionCode 6`, `versionName "1.4"`.
-5. **Firma:** en la laptop vieja, donde está la llave. Sigue «Cómo se hace un
-   release».
+5. **minSdk 24.** Al subir la 1.4, Play la rechazó: su protección automática,
+   activa en la app, exige minSdk 24 o más, y el juego declaraba 21. Se subió a
+   24 el 8 dic 2026, lo que deja fuera Android 5.0 a 6.0; la app tenía 3
+   dispositivos activos al mes. El empaquetado de las librerías nativas quedó
+   como estaba (ver [03](03-migracion-android-16.md)), y el release se volvió a
+   probar en el emulador de 16 KB.
+6. **Firma:** en la laptop vieja, donde está la llave, con `jarsigner` (ver
+   «Cómo se hace un release».
 
 ## Cómo se hace un release
 
@@ -100,6 +106,17 @@ produce un AAB **sin firmar**. La firma es manual.
    porque Studio usó una sincronización obsoleta.
 3. **Build → Generate Signed App Bundle**, con la llave de arriba. La salida
    suele quedar en `android/release/android-release.aab`.
+
+   Sin Android Studio, como se firmó la 1.4: genera el AAB sin firmar con
+   `./gradlew :android:bundleRelease` y fírmalo con `jarsigner`, desde la raíz
+   del repo. Lo corre Gabriel, porque pide la contraseña:
+
+   ```powershell
+   & "C:\Program Files\Amazon Corretto\jdk21.0.4_7\bin\jarsigner.exe" -keystore "C:\Users\gabri\Downloads\Apps Google Play Store\EduTycoon PlayStore\Edu_Tycoon" -storetype PKCS12 -sigalg SHA256withRSA -digestalg SHA-256 -signedjar android\release\edutycoon-<versión>.aab android\build\outputs\bundle\release\android-release.aab KEY0
+   ```
+
+   Al terminar avisa que el certificado es autofirmado: es normal en una llave
+   de subida.
 4. **Verificar el bundle antes de subirlo** con los scripts de `tools/`:
    versionCode, versionName, targetSdk y la huella de la firma.
 5. **Subir** en Play Console → Prueba cerrada → Alpha → Crear versión.
@@ -150,6 +167,8 @@ pngquant --quality=40-95 --speed 1 --strip --skip-if-larger --force --ext .png a
   unos 87 MB.
 - **Advertencia de símbolos nativos**: aparecerá en cada subida mientras no se
   suba el zip a mano. No bloquea.
+- **Protección automática de Play.** Está activa en la app (Protegido con Play)
+  y exige `minSdk 24` o más. Con menos, Play rechaza el AAB al subirlo.
 - **Recomendaciones de Play Console** (7 dic 2026). Pide quitar las
   restricciones de orientación y de tamaño en pantallas grandes, pero el juego
   está exento por `android:appCategory="game"` (ver
