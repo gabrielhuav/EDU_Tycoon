@@ -263,14 +263,14 @@ All of these documents are in Spanish.
 
 | Version | Code | Date | Highlights |
 |---|---|---|---|
-| **Next** | 6 or higher | In preparation | Everything merged in November and December 2026: income bubbles, decisions, autosave and audio; the Rival Institute and its difficulty levels; decorations, popularity and strikes with Ing. Cárdenas; construction crews and day and night; animated coins and the new HUD; a more stable, smoother campus; the secret theme; the new dialogue box and map labels |
+| **1.4** | 6 | In preparation ([#19](https://github.com/gabrielhuav/EDU_Tycoon/pull/19)) | Everything merged in November and December 2026: income bubbles, decisions, autosave and audio; the Rival Institute and its difficulty levels; decorations, popularity and strikes with Ing. Cárdenas; construction crews and day and night; animated coins and the new HUD; a more stable, smoother campus; the secret theme; the new dialogue box and map labels. The download also drops to about 84 MB, the menus get new music, and a crash on launch that depended on the phone's language is fixed |
 | 1.3.1 | 5 | 2026-08-14 | Targets Android 16 (API 36), as Google Play requires. This is the version in production |
 | 1.0 to 1.3 | 1 to 4 | 2026-06-12 to 06-22 | First Google Play releases |
 
 ## 📍 Project status
 
 - **1.3.1 is live on Google Play**, in production and closed testing.
-- **`main` already holds the next version**, which is not published yet. First, `assets/` has to shrink below Google Play's download limit (200 MB).
+- **1.4 is in preparation** ([#19](https://github.com/gabrielhuav/EDU_Tycoon/pull/19)): it brings everything new in `main` and compresses the PNGs so the download stays at about 84 MB, under Google Play's 200 MB cap.
 - The game is Android only, and its text is in Spanish.
 
 ## 👥 Credits
@@ -305,6 +305,6 @@ Google Play and the Google Play logo are trademarks of Google LLC.
 ## 🔁 Keeping this README current
 
 - This README has a Spanish twin, [`README.md`](README.md). If you change one, change the other in the same pull request: a fact that differs between them is a bug.
-- The images come from `assets/`, because screenshots don't go in the repository. If one of them changes name or format (for example, when the assets shrink for Google Play), update its path here and in the twin.
-- When a version ships, update the version badge, move the **Next** row in the release history and update the project status.
+- The images come from `assets/`, because screenshots don't go in the repository. If one of them changes name or format, update its path here and in the twin.
+- When a version ships, update the version badge, remove «In preparation» from its row in the release history and update the project status.
 - Technical details belong in [`README_for_IAs/`](README_for_IAs/README.md); this README only links to them.

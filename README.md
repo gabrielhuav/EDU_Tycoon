@@ -259,14 +259,14 @@ Si eres nuevo en el proyecto, empieza por la [guía para desarrolladores](README
 
 | Versión | Código | Fecha | Novedades |
 |---|---|---|---|
-| **Próxima** | 6 o más | En preparación | Lo que se integró entre noviembre y diciembre de 2026: burbujas de ingresos, decisiones, autoguardado y audio; el Instituto Rival y sus dificultades; decoraciones, popularidad y paros con el Ing. Cárdenas; cuadrillas de obra y día y noche; monedas animadas y el HUD nuevo; un campus más estable y fluido; el tema secreto; el diálogo y las etiquetas nuevas del mapa |
+| **1.4** | 6 | En preparación ([#19](https://github.com/gabrielhuav/EDU_Tycoon/pull/19)) | Lo que se integró entre noviembre y diciembre de 2026: burbujas de ingresos, decisiones, autoguardado y audio; el Instituto Rival y sus dificultades; decoraciones, popularidad y paros con el Ing. Cárdenas; cuadrillas de obra y día y noche; monedas animadas y el HUD nuevo; un campus más estable y fluido; el tema secreto; el diálogo y las etiquetas nuevas del mapa. Además, la descarga baja a unos 84 MB, los menús estrenan música y se corrige un cierre al entrar que dependía del idioma del teléfono |
 | 1.3.1 | 5 | 14 ago 2026 | Apunta a Android 16 (API 36), como pide Google Play. Es la versión en producción |
 | 1.0 a 1.3 | 1 a 4 | 12 al 22 jun 2026 | Primeras versiones en Google Play |
 
 ## 📍 Estado del proyecto
 
 - **La 1.3.1 está en Google Play**, en producción y en prueba cerrada.
-- **`main` ya trae la próxima versión**, que todavía no se publica. Antes hay que bajar el peso de `assets/` por debajo del límite de descarga de Google Play (200 MB).
+- **La 1.4 está en preparación** ([#19](https://github.com/gabrielhuav/EDU_Tycoon/pull/19)): trae todo lo nuevo de `main` y comprime los PNG para que la descarga quede en unos 84 MB, por debajo del tope de 200 MB de Google Play.
 - Solo hay versión para Android, y el juego está en español.
 
 ## 👥 Créditos
@@ -301,6 +301,6 @@ Google Play y el logotipo de Google Play son marcas de Google LLC.
 ## 🔁 Mantener este README al día
 
 - Este README tiene un gemelo en inglés, [`README_EN.md`](README_EN.md). Si cambias uno, cambia el otro en el mismo PR: un dato que no coincide entre los dos es un error.
-- Las imágenes salen de `assets/`, porque en el repositorio no se suben capturas. Si una de ellas cambia de nombre o de formato (por ejemplo, al bajar el peso de los assets para Google Play), actualiza su ruta aquí y en el gemelo.
-- Al publicar una versión, cambia la insignia de versión, mueve la fila «Próxima» del historial y actualiza el estado del proyecto.
+- Las imágenes salen de `assets/`, porque en el repositorio no se suben capturas. Si una de ellas cambia de nombre o de formato, actualiza su ruta aquí y en el gemelo.
+- Al publicar una versión, cambia la insignia de versión, quita «En preparación» de su fila en el historial y actualiza el estado del proyecto.
 - Los detalles técnicos van en [`README_for_IAs/`](README_for_IAs/README.md); desde aquí solo se enlazan.
