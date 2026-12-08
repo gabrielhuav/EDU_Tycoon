@@ -14,10 +14,10 @@
 </p>
 
 <p align="center">
-  <img alt="Versión 1.3.1" src="https://img.shields.io/badge/versi%C3%B3n-1.3.1-6C1D45?style=for-the-badge">
+  <img alt="Versión 1.4" src="https://img.shields.io/badge/versi%C3%B3n-1.4-6C1D45?style=for-the-badge">
   <img alt="Kotlin 2.2" src="https://img.shields.io/badge/Kotlin-2.2-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white">
   <img alt="libGDX 1.14" src="https://img.shields.io/badge/libGDX-1.14-E74A45?style=for-the-badge">
-  <img alt="Android 5.0 a 16 (API 21 a 36)" src="https://img.shields.io/badge/Android-API_21%E2%80%9336-3DDC84?style=for-the-badge&logo=android&logoColor=white">
+  <img alt="Android 7.0 a 16 (API 24 a 36)" src="https://img.shields.io/badge/Android-API_24%E2%80%9336-3DDC84?style=for-the-badge&logo=android&logoColor=white">
   <a href="LICENSE"><img alt="Licencia MIT" src="https://img.shields.io/badge/licencia-MIT-lightgrey?style=for-the-badge"></a>
   <a href="https://github.com/gabrielhuav/EDU_Tycoon/actions/workflows/android-ci.yml"><img alt="Estado de Android CI" src="https://github.com/gabrielhuav/EDU_Tycoon/actions/workflows/android-ci.yml/badge.svg?branch=main"></a>
 </p>
@@ -259,14 +259,14 @@ Si eres nuevo en el proyecto, empieza por la [guía para desarrolladores](README
 
 | Versión | Código | Fecha | Novedades |
 |---|---|---|---|
-| **1.4** | 6 | En preparación ([#19](https://github.com/gabrielhuav/EDU_Tycoon/pull/19)) | Lo que se integró entre noviembre y diciembre de 2026: burbujas de ingresos, decisiones, autoguardado y audio; el Instituto Rival y sus dificultades; decoraciones, popularidad y paros con el Ing. Cárdenas; cuadrillas de obra y día y noche; monedas animadas y el HUD nuevo; un campus más estable y fluido; el tema secreto; el diálogo y las etiquetas nuevas del mapa. Además, la descarga baja a unos 84 MB, los menús estrenan música y se corrige un cierre al entrar que dependía del idioma del teléfono |
-| 1.3.1 | 5 | 14 ago 2026 | Apunta a Android 16 (API 36), como pide Google Play. Es la versión en producción |
+| **1.4** | 6 | 8 dic 2026 ([#19](https://github.com/gabrielhuav/EDU_Tycoon/pull/19)) | Lo que se integró entre noviembre y diciembre de 2026: burbujas de ingresos, decisiones, autoguardado y audio; el Instituto Rival y sus dificultades; decoraciones, popularidad y paros con el Ing. Cárdenas; cuadrillas de obra y día y noche; monedas animadas y el HUD nuevo; un campus más estable y fluido; el tema secreto; el diálogo y las etiquetas nuevas del mapa. Además, la descarga baja a unos 84 MB, los menús estrenan música, se corrige un cierre al entrar que dependía del idioma del teléfono y el juego pasa a pedir Android 7.0 o posterior |
+| 1.3.1 | 5 | 14 ago 2026 | Apunta a Android 16 (API 36), como pide Google Play |
 | 1.0 a 1.3 | 1 a 4 | 12 al 22 jun 2026 | Primeras versiones en Google Play |
 
 ## 📍 Estado del proyecto
 
-- **La 1.3.1 está en Google Play**, en producción y en prueba cerrada.
-- **La 1.4 está en preparación** ([#19](https://github.com/gabrielhuav/EDU_Tycoon/pull/19)): trae todo lo nuevo de `main` y comprime los PNG para que la descarga quede en unos 84 MB, por debajo del tope de 200 MB de Google Play.
+- **La 1.4 se envió a Google Play el 8 dic 2026**, a producción y a prueba cerrada ([#19](https://github.com/gabrielhuav/EDU_Tycoon/pull/19)). Trae todo lo nuevo de `main` y comprime los PNG para que la descarga quede en unos 84 MB, por debajo del tope de 200 MB de Google Play.
+- **Pide Android 7.0 o posterior.** La protección automática de Google Play exige como mínimo la API 24. Con la 1.4, los teléfonos con Android 5 o 6 ya no pueden instalar el juego, y quien ya lo tenía se queda con la 1.3.1.
 - Solo hay versión para Android, y el juego está en español.
 
 ## 👥 Créditos
@@ -303,4 +303,5 @@ Google Play y el logotipo de Google Play son marcas de Google LLC.
 - Este README tiene un gemelo en inglés, [`README_EN.md`](README_EN.md). Si cambias uno, cambia el otro en el mismo PR: un dato que no coincide entre los dos es un error.
 - Las imágenes salen de `assets/`, porque en el repositorio no se suben capturas. Si una de ellas cambia de nombre o de formato, actualiza su ruta aquí y en el gemelo.
 - Al publicar una versión, cambia la insignia de versión, quita «En preparación» de su fila en el historial y actualiza el estado del proyecto.
+- La próxima versión necesita `versionCode 7` o más, porque Google Play rechaza los códigos que ya usó. El `minSdk` no puede bajar de 24: la protección automática de Google Play rechaza el AAB.
 - Los detalles técnicos van en [`README_for_IAs/`](README_for_IAs/README.md); desde aquí solo se enlazan.

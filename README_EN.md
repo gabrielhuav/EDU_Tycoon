@@ -14,10 +14,10 @@
 </p>
 
 <p align="center">
-  <img alt="Version 1.3.1" src="https://img.shields.io/badge/version-1.3.1-6C1D45?style=for-the-badge">
+  <img alt="Version 1.4" src="https://img.shields.io/badge/version-1.4-6C1D45?style=for-the-badge">
   <img alt="Kotlin 2.2" src="https://img.shields.io/badge/Kotlin-2.2-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white">
   <img alt="libGDX 1.14" src="https://img.shields.io/badge/libGDX-1.14-E74A45?style=for-the-badge">
-  <img alt="Android 5.0 to 16 (API 21 to 36)" src="https://img.shields.io/badge/Android-API_21%E2%80%9336-3DDC84?style=for-the-badge&logo=android&logoColor=white">
+  <img alt="Android 7.0 to 16 (API 24 to 36)" src="https://img.shields.io/badge/Android-API_24%E2%80%9336-3DDC84?style=for-the-badge&logo=android&logoColor=white">
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-lightgrey?style=for-the-badge"></a>
   <a href="https://github.com/gabrielhuav/EDU_Tycoon/actions/workflows/android-ci.yml"><img alt="Android CI status" src="https://github.com/gabrielhuav/EDU_Tycoon/actions/workflows/android-ci.yml/badge.svg?branch=main"></a>
 </p>
@@ -263,14 +263,14 @@ All of these documents are in Spanish.
 
 | Version | Code | Date | Highlights |
 |---|---|---|---|
-| **1.4** | 6 | In preparation ([#19](https://github.com/gabrielhuav/EDU_Tycoon/pull/19)) | Everything merged in November and December 2026: income bubbles, decisions, autosave and audio; the Rival Institute and its difficulty levels; decorations, popularity and strikes with Ing. Cárdenas; construction crews and day and night; animated coins and the new HUD; a more stable, smoother campus; the secret theme; the new dialogue box and map labels. The download also drops to about 84 MB, the menus get new music, and a crash on launch that depended on the phone's language is fixed |
-| 1.3.1 | 5 | 2026-08-14 | Targets Android 16 (API 36), as Google Play requires. This is the version in production |
+| **1.4** | 6 | 2026-12-08 ([#19](https://github.com/gabrielhuav/EDU_Tycoon/pull/19)) | Everything merged in November and December 2026: income bubbles, decisions, autosave and audio; the Rival Institute and its difficulty levels; decorations, popularity and strikes with Ing. Cárdenas; construction crews and day and night; animated coins and the new HUD; a more stable, smoother campus; the secret theme; the new dialogue box and map labels. The download also drops to about 84 MB, the menus get new music, a crash on launch that depended on the phone's language is fixed, and the game now needs Android 7.0 or later |
+| 1.3.1 | 5 | 2026-08-14 | Targets Android 16 (API 36), as Google Play requires |
 | 1.0 to 1.3 | 1 to 4 | 2026-06-12 to 06-22 | First Google Play releases |
 
 ## 📍 Project status
 
-- **1.3.1 is live on Google Play**, in production and closed testing.
-- **1.4 is in preparation** ([#19](https://github.com/gabrielhuav/EDU_Tycoon/pull/19)): it brings everything new in `main` and compresses the PNGs so the download stays at about 84 MB, under Google Play's 200 MB cap.
+- **1.4 was sent to Google Play on 2026-12-08**, to production and closed testing ([#19](https://github.com/gabrielhuav/EDU_Tycoon/pull/19)). It brings everything new in `main` and compresses the PNGs so the download stays at about 84 MB, under Google Play's 200 MB cap.
+- **It needs Android 7.0 or later.** Google Play's automatic protection requires API 24 at least. With 1.4, phones on Android 5 or 6 can no longer install the game, and those that already had it keep 1.3.1.
 - The game is Android only, and its text is in Spanish.
 
 ## 👥 Credits
@@ -307,4 +307,5 @@ Google Play and the Google Play logo are trademarks of Google LLC.
 - This README has a Spanish twin, [`README.md`](README.md). If you change one, change the other in the same pull request: a fact that differs between them is a bug.
 - The images come from `assets/`, because screenshots don't go in the repository. If one of them changes name or format, update its path here and in the twin.
 - When a version ships, update the version badge, remove «In preparation» from its row in the release history and update the project status.
+- The next version needs `versionCode 7` or higher, because Google Play rejects codes it has already used. `minSdk` can't go below 24: Google Play's automatic protection rejects the AAB.
 - Technical details belong in [`README_for_IAs/`](README_for_IAs/README.md); this README only links to them.
