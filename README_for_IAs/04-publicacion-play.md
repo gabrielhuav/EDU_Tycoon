@@ -6,8 +6,8 @@
 |---|---|
 | Nombre en Play | **EDU Tycoon** |
 | Paquete | `io.moviles.IPN_Tycoon` |
-| Estado | Producción con la 1.3.1 (código 5), además de la prueba cerrada (Alpha). Confírmalo en Play Console |
-| Alcance | 18 países o regiones |
+| Estado | Producción con la 1.3.1 (código 5). La 1.4 (código 6) se preparó el 7 dic 2026 para la prueba cerrada (Alpha). Confírmalo en Play Console |
+| Alcance | 21 países o regiones (Play Console, 7 dic 2026) |
 | Cuenta | Gabriel tiene acceso a Play Console |
 
 ## Llave de subida
@@ -41,11 +41,7 @@ Esa es la ruta de la PC de escritorio una vez copiada la llave. En la laptop vie
 usa la ruta de la tabla de arriba.
 
 Para verificar un AAB **ya firmado** no hace falta contraseña: el certificado
-viaja dentro del bundle. Usa `tools/checkaab.py`.
-
-Para verificar que un AAB ya firmado lleva la llave correcta, sin necesidad de
-contraseña, extrae el certificado del bundle y compáralo. Ver
-[tools/](tools/).
+viaja dentro del bundle. Usa `tools/checkaab.py` (ver [tools/](tools/)).
 
 ## Historial de versiones
 
@@ -56,8 +52,9 @@ contraseña, extrae el certificado del bundle y compáralo. Ver
 | 1.2 | 3 | 13 jun 2026 | 35 |
 | 1.3 | 4 | 22 jun 2026 | 35 |
 | 1.3.1 | 5 | 14 ago 2026 (Alpha), luego Producción | 36 |
+| 1.4 | 6 | Preparada el 7 dic 2026 para Alpha | 36 |
 
-**La siguiente versión que se suba debe usar `versionCode 6` o mayor.**
+**Después de la 1.4, la siguiente versión debe usar `versionCode 7` o mayor.**
 Confirma siempre el último código en Play Console antes de subir.
 
 Trampa importante: **el repo y Play se desincronizan.** La versión 1.3 (código 4)
@@ -66,40 +63,30 @@ nunca se commiteó — Kevin la construyó en local. Durante la migración, git 
 siguiente versionCode del repo; míralo en Play Console** (Prueba cerrada →
 Historial de versiones). Si repites un código, Play rechaza el AAB al instante.
 
-## Antes del próximo release (7 dic 2026)
+## La 1.4 (7 dic 2026)
 
-`main` trae todo lo de los alumnos (ver [README](README.md#estado-actual)) y
-todavía **no se puede subir**. Falta, en este orden:
+Es la primera versión con todo lo de los alumnos (ver
+[README](README.md#estado-actual)). Lo que impedía subirla quedó así:
 
-1. **Bajar el peso.** Los assets de `main` suman **247 MB** en 493 archivos y,
-   comprimidos con deflate, siguen en **244 MB**, porque los PNG ya vienen
-   comprimidos. Play acepta como máximo **200 MB** de descarga por dispositivo, y
-   la 1.3.1 iba en 161 MB. Casi todo está en `assets/Mapa/` (209 MB). No hay
-   archivos sin usar que borrar: todos tienen referencia en el código o en los
-   mapas. Sí hay imágenes más grandes de lo que se ven en pantalla:
-   `Mapa/Edificios/computolvl1.png` y `computolvl2.png` miden 4096 × 4096 (8–9 MB
-   cada una), y `back_main.png` y `partidasguardadas.png`, unos 2660 × 1600 (7–8
-   MB). Las salidas son reducirlas o comprimirlas, comparando en el emulador que
-   se vean igual, o mover parte de los assets a un *asset pack* de instalación con
-   Play Asset Delivery. Lo decide Gabriel. Para medir la descarga real, genera los
-   APK con `bundletool build-apks` y mídelos con `bundletool get-size total`. En
-   la laptop vieja está bundletool 1.18.3; en la PC de escritorio no está
-   instalado (ver [01](01-entorno-local.md)).
-2. **Reemplazar la música de los menús.** `assets/Route 1 Morning Breeze.mp3` es la
-   pista por defecto de `engine/AudioManager.kt`, y `AudioManagerTest` la nombra.
-   En [`docs/Licencias.md`](../docs/Licencias.md) tiene riesgo **alto**: si es la
-   pista original de un videojuego o un arreglo suyo, no puede publicarse. La
-   pista nueva la consigue Gabriel.
-3. **Probar la actualización encima de la 1.3.1.** La 1.3.1 guarda en Room v4 y
-   `main` va en la v9, con las migraciones 4→5→…→9 en `AppDatabase.kt`. Instala
-   la 1.3.1, crea una partida, instala encima el build nuevo y comprueba que la
-   partida siga ahí. Si falta una migración, la app truena al abrir la base.
-4. **Probar la variante release**, con R8, en el emulador de 16 KB, y no solo la
-   debug (ver [06](06-guia-para-desarrolladores.md)).
-5. **Subir la versión** a `versionCode 6` o mayor, confirmándolo antes en Play
-   Console, y elegir el `versionName`. Va en un PR, porque `main` está protegida.
-6. **Tener la llave donde se firme**: copiarla a la PC de escritorio o firmar en
-   la laptop vieja, donde ya está. Después sigue «Cómo se hace un release».
+1. **Peso.** Con el campus del #7, la descarga habría quedado en unos 260 MB, y
+   Play acepta como máximo **200 MB** por dispositivo. Se comprimieron con
+   pngquant 142 PNG de `assets/`: la carpeta bajó de 259 MB a 82 MB, y la
+   descarga, de 161 MB en la 1.3.1 a **84 MB** en la 1.4, medida con
+   `bundletool build-apks` y `bundletool get-size total`. Cuatro edificios se
+   quedaron como estaban porque pngquant no alcanzaba la calidad mínima:
+   `Biologicaslvl3.png`, `Arte_diseño_deporte_lvl2.png`,
+   `Arte_diseño_deporte_lvl3.png` y `Matematicaslvl3.png`. Para los PNG que
+   lleguen después, ver «Comprimir los PNG nuevos», abajo.
+2. **Música de los menús.** Se retiró `Route 1 Morning Breeze.mp3`, que tenía
+   riesgo alto en [`docs/Licencias.md`](../docs/Licencias.md). Los menús usan
+   `audio/campus.ogg`, la misma pista del campus
+   (`AudioManager.PISTA_MENUS`), hasta que Gabriel consiga una propia.
+3. **Actualización encima de la 1.3.1.** Se probó en el emulador de 16 KB con la
+   variante release, con R8: una partida creada en la 1.3.1 (Room v4) aparece y
+   carga en la 1.4 (Room v9). `MigracionRivalTest` pasa sus 7 pruebas.
+4. **Versión:** `versionCode 6`, `versionName "1.4"`.
+5. **Firma:** en la laptop vieja, donde está la llave. Sigue «Cómo se hace un
+   release».
 
 ## Cómo se hace un release
 
@@ -133,15 +120,43 @@ python README_for_IAs/tools/mksymbols.py
 
 Se sube en Play Console → Explorador de bundles → la versión → Descargas.
 
+### Comprimir los PNG nuevos
+
+Los PNG que llegan en los PRs vienen sin comprimir, y un edificio pesa varios
+MB. Antes de unir un PR con imágenes, comprímelas como en la 1.4:
+
+```bash
+pngquant --quality=40-95 --speed 1 --strip --skip-if-larger --force --ext .png archivo.png
+```
+
+- pngquant 2.17.0 se baja de <https://pngquant.org>. No está instalado en
+  ninguna de las dos PCs.
+- Reduce la imagen a una paleta de 256 colores con transparencia, y libGDX la
+  lee igual. Si no alcanza la calidad 40, deja el archivo como estaba y sale con
+  el código 99.
+- `--strip` borra los metadatos, incluidos los C2PA que dicen con qué
+  herramienta se hizo la imagen. Antes de comprimir, anota esa herramienta en
+  [`docs/Licencias.md`](../docs/Licencias.md).
+- Compara en el emulador que se vean igual y mide otra vez la descarga con
+  bundletool.
+
 ## Cosas a vigilar
 
-- **Tamaño.** La descarga para instalaciones nuevas iba en **161 MB** en la
-  1.3.1. El tope de Play es 200 MB por dispositivo. Con el campus del #7, `main`
-  ya lo rebasa: ver «Antes del próximo release», arriba.
-- **El AAB pesa ~160 MB y GitHub rechaza archivos de más de 100 MB.**
-  `android/release/` está en `.gitignore` justamente por eso.
+- **Tamaño.** La descarga para instalaciones nuevas va en **84 MB** con la 1.4
+  (161 MB en la 1.3.1). El tope de Play es 200 MB por dispositivo, y un PR con
+  PNG sin comprimir lo acerca rápido.
+- **El AAB no se versiona.** `android/release/` está en `.gitignore`. El de la
+  1.3.1 pesaba ~160 MB, más que el límite de 100 MB de GitHub; el de la 1.4,
+  unos 87 MB.
 - **Advertencia de símbolos nativos**: aparecerá en cada subida mientras no se
   suba el zip a mano. No bloquea.
+- **Recomendaciones de Play Console** (7 dic 2026). Pide quitar las
+  restricciones de orientación y de tamaño en pantallas grandes, pero el juego
+  está exento por `android:appCategory="game"` (ver
+  [06](06-guia-para-desarrolladores.md)). También recomienda la optimización de
+  R8, que ya está activa (`minifyEnabled true`). Lo más probable es que la
+  recomendación venga de las reglas `-keep` amplias de
+  `android/proguard-rules.pro` (scene2d, VisUI y ktx). En la 1.4 no se tocaron.
 
 ## Acceso a producción
 

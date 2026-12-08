@@ -64,8 +64,14 @@ class AudioManagerTest {
     @Test
     fun `iniciarMusicaAmbiental maneja entornos headless de prueba sin lanzar excepciones`() {
         // En entorno JUnit headless (sin contexto gráfico libGDX), debe ser seguro
-        AudioManager.iniciarMusicaAmbiental("Route 1 Morning Breeze.mp3")
-        assertEquals("Route 1 Morning Breeze.mp3", AudioManager.pistaActual)
+        AudioManager.iniciarMusicaAmbiental()
+        assertEquals(AudioManager.PISTA_MENUS, AudioManager.pistaActual)
+    }
+
+    @Test
+    fun `la pista de los menus existe en assets`() {
+        // iniciarMusicaAmbiental calla sin avisar si el archivo no existe.
+        assertTrue(java.io.File("../assets/" + AudioManager.PISTA_MENUS).isFile)
     }
 
     @Test

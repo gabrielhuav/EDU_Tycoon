@@ -85,6 +85,10 @@ Ver [01-entorno-local.md](01-entorno-local.md).
    están en [`docs/Licencias.md`](../docs/Licencias.md).
 8. **Los assets nuevos los genera Gabriel.** La IA le pasa los prompts; no
    genera ni descarga imágenes ni audio por su cuenta.
+9. **Los PRs van en inglés**: el título, la descripción y el mensaje del squash,
+   con el prefijo de tipo de siempre (`feat:`, `fix:`, `docs:`…). Lo pidió
+   Gabriel el 8 dic 2026. La documentación del repo, esta guía incluida, sigue
+   en español.
 
 ## Estado actual
 
@@ -96,25 +100,26 @@ versión guarda las partidas en Room **v4**. Confírmalo en Play Console.
 **Acceso a producción concedido el 19 ago 2026.** Aprobado sin observaciones,
 cuatro días después de enviar la solicitud.
 
-**En `main` (7 dic 2026)** está todo lo de los alumnos, todavía sin publicar. Se
-unieron el #8 (rival), el #6 (Entrega 2, por el #9), el #13 (cuadrillas y día y
-noche), el #10 (dificultad del rival), el #17 (el campus del #7), el #11
-(decoraciones), el #14 (monedas e historial), el #16 (tema Atardecer Guinda), el
-#15 (documentación de la Entrega 3) y el #12 (diálogo y etiquetas del mapa). **No
-queda ningún PR de alumnos abierto.** Room va en la **v9**, con migraciones desde
-la 4. El CI (`.github/workflows/android-ci.yml`) corre las pruebas de `core` y
-compila la APK debug en cada PR y en cada push a `main`.
+**En `main` (7 dic 2026)** está todo lo de los alumnos. Se unieron el #8
+(rival), el #6 (Entrega 2, por el #9), el #13 (cuadrillas y día y noche), el #10
+(dificultad del rival), el #17 (el campus del #7), el #11 (decoraciones), el #14
+(monedas e historial), el #16 (tema Atardecer Guinda), el #15 (documentación de
+la Entrega 3) y el #12 (diálogo y etiquetas del mapa). **No queda ningún PR de
+alumnos abierto.** Room va en la **v9**, con migraciones desde la 4. El CI
+(`.github/workflows/android-ci.yml`) corre las pruebas de `core` y compila la APK
+debug en cada PR y en cada push a `main`.
 
-## Antes de la próxima versión
+## La 1.4
 
-Al 7 dic 2026, `main` **todavía no se puede subir a Play**. Detalles y orden de
-los pasos en [04](04-publicacion-play.md):
+Es la primera versión con todo lo anterior: `versionCode 6`, `versionName 1.4`.
+Se preparó el 7 dic 2026 para la prueba cerrada (Alpha); confirma en Play Console
+si ya se subió y si pasó a producción. Detalles en [04](04-publicacion-play.md):
 
-- **Peso.** Los assets suman **247 MB** y, comprimidos, siguen en 244 MB. Play
-  acepta como máximo **200 MB** de descarga, y la 1.3.1 iba en 161 MB.
-- **Música.** `Route 1 Morning Breeze.mp3`, la pista de los menús, tiene riesgo
-  **alto** en [`docs/Licencias.md`](../docs/Licencias.md). Hay que reemplazarla.
-- **Llave.** Sigue solo en la laptop vieja.
+- **Peso.** Se comprimieron los PNG y la descarga quedó en **84 MB**. Play acepta
+  como máximo 200 MB, y sin comprimir habría quedado en unos 260 MB.
+- **Música.** Se retiró `Route 1 Morning Breeze.mp3`, que tenía riesgo alto en
+  [`docs/Licencias.md`](../docs/Licencias.md). Los menús usan `audio/campus.ogg`.
+- **Llave.** Sigue solo en la laptop vieja, y la 1.4 se firma ahí.
 
 ## Lo que quedó pendiente
 
@@ -132,4 +137,9 @@ Ninguna bloquea, pero conviene no perderlas de vista:
   alumnos se hicieron en emuladores.
 - **Procedencia de recursos.** Varios assets tienen riesgo medio en
   [`docs/Licencias.md`](../docs/Licencias.md) porque no tienen fuente
-  documentada. Si se hicieron con IA, conviene anotar la herramienta.
+  documentada. Si se hicieron con IA, conviene anotar la herramienta. Los
+  metadatos C2PA de 75 imágenes ya dijeron cuál; están en la tabla de ese
+  archivo.
+- **PNG nuevos sin comprimir.** Cualquier PR que traiga imágenes vuelve a
+  acercar la descarga al tope de 200 MB. Comprímelas antes de unirlo; ver
+  [04](04-publicacion-play.md).

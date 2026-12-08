@@ -28,14 +28,35 @@ reemplazarlos por recursos propios o con licencia libre.
 
 | Recurso | Llegó en | Prioridad | Nota |
 |---|---|---|---|
-| `Route 1 Morning Breeze.mp3` | Entrega 2 (#6) | **Alta** | El título coincide con una pista de la saga Pokémon; si es esa pista o un arreglo, tiene derechos de autor y no puede publicarse. Reemplazar. |
 | `coin.wav` | Entrega 2 (#6) | Media | Efecto de monedas sin fuente. |
 | `bubble_coin.png` | Entrega 2 (#6) | Media | Ícono de la burbuja de ingresos sin fuente. |
-| `audio/campus.ogg` y los 18 de `audio/interiores/` | Campus estable (#7) | Media | Ambientes sin fuente. |
-| Edificios, interiores, caminantes, `Cielo/`, `Construccion/` e íconos de la interfaz | Campus estable (#7) y Entrega 2 (#6) | Media | Ilustraciones sin autor documentado; si se generaron con IA, anotar la herramienta. |
+| `audio/campus.ogg` y los 18 de `audio/interiores/` | Campus estable (#7) | Media | Ambientes sin fuente. Desde la 1.4, `campus.ogg` también suena en los menús. |
+| Edificios, interiores, caminantes, `Cielo/`, `Construccion/` e íconos de la interfaz | Campus estable (#7) y Entrega 2 (#6) | Media | Ilustraciones sin autor documentado. 69 de `Mapa/Edificios/` se generaron con ChatGPT (ver abajo); falta confirmar quién las generó y anotar la herramienta de las demás. |
 | Los 8 dibujos de `Mapa/Decoraciones/` | Decoraciones (#11) | Media | Ilustraciones sin autor documentado; si se generaron con IA, anotar la herramienta. |
 
 > **Nota:** el repositorio original no documenta la autoría de los recursos gráficos. Se atribuyen al autor del proyecto original salvo que se indique lo contrario. Si se identifica un recurso de terceros, se agregará a esta tabla con su autor, sitio de origen y licencia.
+
+### Procedencia según los metadatos de las imágenes
+
+El 7 dic 2026, antes de comprimir los PNG para la 1.4, se leyeron sus metadatos
+C2PA (Content Credentials). Los traían 75 imágenes:
+
+| Herramienta | Imágenes |
+|---|---|
+| ChatGPT (OpenAI, `gpt-image`) | 69 de `Mapa/Edificios/` y `Mapa/calles/puesto1.png` |
+| API de OpenAI (`gpt-image`) | `back_seleccion.png`, `background.png` y `logo_app.png` |
+| Una herramienta de Google, que registra una edición | `back_main.png` y `partidasguardadas.png` |
+
+Las que se comprimieron ya no traen esos metadatos: pngquant los quita, y de todos
+modos dejarían de ser válidos, porque la firma C2PA cubre los píxeles originales.
+Esta tabla queda como registro, y los originales siguen en el historial de git.
+
+### Retirados
+
+- `Route 1 Morning Breeze.mp3`, la música de los menús (Entrega 2, #6), se retiró en
+  la 1.4. Tenía prioridad alta: su título coincidía con la pista de un videojuego y
+  sus etiquetas mostraban que se extrajo de un video MP4. Los menús usan
+  `audio/campus.ogg`.
 
 ## Dependencias de terceros
 

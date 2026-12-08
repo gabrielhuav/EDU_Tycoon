@@ -19,9 +19,13 @@ class BuildingAnimationRegistry {
 
     private fun createEscomAnimations(): List<AnimatedElement> {
         val studentTextures = (1..4).map { frame ->
+            // padStart y no "%02d".format(): String.format usa el idioma del
+            // teléfono, y en árabe, persa, maratí o nepalí produce dígitos no
+            // latinos ("٠١" en vez de "01"). La ruta no existiría y Texture()
+            // lanzaría una excepción al entrar al juego.
+            val numero = frame.toString().padStart(2, '0')
             Texture(
-                "Mapa/animaciones/escom/estudiante_walk_%02d.png"
-                    .format(frame)
+                "Mapa/animaciones/escom/estudiante_walk_$numero.png"
                     .toInternalFile()
             ).also { textures.add(it) }
         }
