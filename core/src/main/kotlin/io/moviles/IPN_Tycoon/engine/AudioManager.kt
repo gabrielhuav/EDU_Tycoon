@@ -18,9 +18,12 @@ object AudioManager {
     const val VOLUMEN_NORMAL: Float = 0.35f
     const val VOLUMEN_SILENCIADO: Float = 0.0f
 
+    /** Música de los menús: la misma pista del campus. Ver docs/Licencias.md. */
+    const val PISTA_MENUS: String = "audio/campus.ogg"
+
     private var musicaFondo: Music? = null
     private var sonidoDinero: Sound? = null
-    var pistaActual: String = "Route 1 Morning Breeze.mp3"
+    var pistaActual: String = PISTA_MENUS
         private set
 
     /**
@@ -48,7 +51,7 @@ object AudioManager {
      * Inicia la reproducción de la música ambiental en bucle (loop) con volumen suave.
      * Si ya se está reproduciendo la misma pista, asegura que mantenga el volumen y estado correcto.
      */
-    fun iniciarMusicaAmbiental(rutaArchivo: String = "Route 1 Morning Breeze.mp3") {
+    fun iniciarMusicaAmbiental(rutaArchivo: String = PISTA_MENUS) {
         pistaActual = rutaArchivo
         musicaSuspendida = false
 

@@ -30,13 +30,21 @@ android {
 			pickFirsts += ['META-INF/LICENSE.txt', 'META-INF/LICENSE', 'META-INF/license.txt', 'META-INF/LGPL2.1',
                      'META-INF/NOTICE.txt', 'META-INF/NOTICE', 'META-INF/notice.txt']
 		}
+		// Con minSdk 21, AGP comprimía las .so y las extraía al instalar. Desde
+		// minSdk 24 dejaría de hacerlo; se fija igual que antes para no cambiar
+		// el empaquetado en la 1.4. Ver README_for_IAs/03-migracion-android-16.md.
+		jniLibs {
+			useLegacyPackaging = true
+		}
   }
   defaultConfig {
     applicationId 'io.moviles.IPN_Tycoon'
-    minSdkVersion 21
+    // 24 y no 21: la protección automática de Play rechaza los AAB con minSdk
+    // menor a 24 (8 dic 2026). Ver README_for_IAs/04-publicacion-play.md.
+    minSdkVersion 24
     targetSdkVersion 36
-    versionCode 5
-    versionName "1.3.1"
+    versionCode 6
+    versionName "1.4"
     testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
   }
   buildFeatures {

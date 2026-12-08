@@ -54,8 +54,8 @@ El modelo es `gabrielhuav/PolitecnicoOpenWorld`,
   la subida automática, `PLAY_SERVICE_ACCOUNT_JSON`. La llave de EDU Tycoon es
   un `.p12` (PKCS12), no un `.jks`: `keytool` necesita `-storetype PKCS12` si no
   lo detecta solo.
-- **`versionCode`.** POW usa `1000 + run_number`. Aquí el último publicado es
-  el 5 y el siguiente debe ser el 6 o mayor. Decidir entre leerlo de
+- **`versionCode`.** POW usa `1000 + run_number`. Aquí la 1.4 usa el 6, así
+  que el siguiente debe ser el 7 o mayor. Decidir entre leerlo de
   `build.gradle` o calcularlo. Si se calcula, debe quedar por encima de todos
   los ya usados en Play.
 - **Ruta del proyecto.** En POW el proyecto vive en `PolitecnicoOpenWorld/`.
@@ -63,9 +63,9 @@ El modelo es `gabrielhuav/PolitecnicoOpenWorld`,
   `android/build/outputs/bundle/release/`.
 - **JDK y Gradle.** Usar la versión de JDK con la que compila este proyecto (ver
   [02](02-proyecto.md)) y `gradle-version: wrapper`.
-- **Tamaño.** El AAB pesa unos 160 MB y Play topa la descarga en 200 MB. Ajustar
-  los umbrales del paso de tamaño a ese tope, no a los 500 MB de POW. Importa
-  sobre todo por los assets del PR #7.
+- **Tamaño.** Play topa la descarga en 200 MB. La de la 1.4 es de 84 MB y su AAB
+  pesa unos 87 MB. Ajustar los umbrales del paso de tamaño a ese tope, no a los
+  500 MB de POW: un PR con PNG sin comprimir lo rebasa pronto.
 - **16 KB.** Correr `README_for_IAs/tools/checkaab.py` sobre el AAB antes de
   guardarlo o subirlo.
 - **Cumplimiento.** Cambiar las URLs del paso `play-compliance` por las de

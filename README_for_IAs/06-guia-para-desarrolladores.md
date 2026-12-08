@@ -176,7 +176,7 @@ clases generadas por reflexión que R8 podría recortar. Antes de publicar, prue
 | `versionCode` | Debe ser mayor que el último de Play. Míralo en Play Console, no en el repo. Ver [04](04-publicacion-play.md). |
 | `android:appCategory="game"` | Exime al juego del requisito de orientación en pantallas grandes de Android 16. Quitarlo rompe el `screenOrientation="landscape"`. |
 | `targetSdk` | Play exige un nivel mínimo con fecha límite anual. Ver [03](03-migracion-android-16.md). |
-| `minSdk 21` | Subirlo deja fuera dispositivos que hoy sí pueden instalar. |
+| `minSdk 24` | Lo exige la protección automática de Play: con 21, Play rechazó el AAB de la 1.4. Bajarlo vuelve a bloquear la subida, y subirlo deja fuera más dispositivos. |
 | La llave de firma | Sin ella la app **no se puede actualizar nunca más**. Ver [01](01-entorno-local.md). |
 
 ## 7. Verificar antes de publicar
