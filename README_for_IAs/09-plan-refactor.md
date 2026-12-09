@@ -782,7 +782,8 @@ jobs:
 
 Opcionalmente puede ir un job `play-compliance` como el de POW, que revise que
 la URL de la política de privacidad responde y que el `targetSdk` cumple el
-mínimo de Play. Falta la URL ([§7](#7-preguntas-abiertas-para-gabriel)).
+mínimo de Play. La URL es `https://gabrielhuav.github.io/EDU_Tycoon/policy_en_es.html`, publicada el 9 de diciembre de 2026
+([04](04-publicacion-play.md#política-de-privacidad)).
 
 ### 6.4 Firma en Gradle
 
@@ -909,8 +910,8 @@ F5 hay dos caminos:
 
 ## 7. Preguntas abiertas para Gabriel
 
-1. ¿Cuál es la URL de la política de privacidad? La necesita la revisión
-   `play-compliance`.
+1. ¿La ficha de Play ya apunta a la política nueva? Se publicó el 9 de
+   diciembre de 2026 en `https://gabrielhuav.github.io/EDU_Tycoon/policy_en_es.html`, desde la rama `gh-pages` protegida.
 2. ¿Está activa la firma de apps de Play? Si lo está, la llave de subida se
    puede recuperar ([§6.6](#66-secretos)).
 3. ¿La llave va a GitHub (opción 1) o sigue la firma a mano (opción 2)?

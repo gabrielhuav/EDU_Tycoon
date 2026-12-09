@@ -9,6 +9,24 @@
 | Estado | La 1.4 (código 6) se envió a revisión el 8 dic 2026, en producción y en la prueba cerrada (Alpha). La publicación administrada está desactivada, así que sale sola al aprobarse; hasta entonces sigue la 1.3.1 (código 5). Confírmalo en Play Console |
 | Alcance | 21 países o regiones (Play Console, 7 dic 2026) |
 | Cuenta | Gabriel tiene acceso a Play Console |
+| Política de privacidad | https://gabrielhuav.github.io/EDU_Tycoon/policy_en_es.html (ver [abajo](#política-de-privacidad)) |
+
+## Política de privacidad
+
+- **URL:** https://gabrielhuav.github.io/EDU_Tycoon/policy_en_es.html. Está en inglés y en
+  español, y se publicó el 9 de diciembre de 2026.
+- **Dónde vive:** GitHub Pages la sirve desde la rama `gh-pages`, igual que en
+  POW. Esa rama solo tiene `policy_en_es.html`.
+- **Protección:** el ruleset `protect-gh-pages` impide borrar la rama, hacerle
+  force push o actualizarla directamente. Solo los admins (Gabriel) se lo
+  saltan. **No la borres:** POW tuvo dos rechazos de Play porque, sin
+  `gh-pages`, su política daba 404.
+- **Contenido:** dice que la app no recopila datos. No pide permiso de
+  internet, no tiene cuentas ni SDKs de anuncios o analítica, y solo guarda
+  partidas y ajustes en el teléfono, que pueden entrar en el respaldo de
+  Android (`allowBackup="true"`). Si algo de eso cambia, hay que actualizar la
+  política, su fecha y el formulario de Seguridad de los datos.
+- **Pendiente:** confirmar en Play Console que la ficha apunta a esta URL.
 
 ## Llave de subida
 
