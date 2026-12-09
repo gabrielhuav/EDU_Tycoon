@@ -257,7 +257,10 @@ la obra de la ESCOM o al cargar una partida que la tiene.
    - `batch.color.cpy()` en `CaminantesCampus` y `AnimacionesCampus`;
    - un `Vector2` por moneda en `CoinCollectionAnimator`.
 7. **`.format()` sin `Locale`.** Hay 28 en 13 archivos. Además del costo, es la
-   misma clase de error que el cierre por idioma que se arregló en 1.4.
+   misma clase de error que el cierre por idioma que corrigió
+   [#19](https://github.com/gabrielhuav/EDU_Tycoon/pull/19) en
+   `BuildingAnimationRegistry`. Ese cierre nunca llegó a una versión publicada,
+   porque nada en `main` usa esa clase.
 8. **Draw calls por cambio de textura.** En el orden de dibujo, la capa `Camino`
    cambia de textura 330 veces en 664 sprites. Con un atlas, todo el mapa
    cabría en 1–3 páginas.
