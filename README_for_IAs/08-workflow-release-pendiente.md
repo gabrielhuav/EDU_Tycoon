@@ -14,6 +14,10 @@ que hará cuando exista el workflow.
 Se hace **después** de copiar la llave de subida a la PC de escritorio. Los PRs
 de los alumnos ya se unieron (7 dic 2026).
 
+El diseño propuesto del workflow (disparo manual desde `release/x.y` antes del
+merge, environment con aprobación, versionCode en `version.properties`) está en
+[09 §6.3](09-plan-refactor.md#63-release-releaseyml).
+
 ## Cómo funciona en POW
 
 El modelo es `gabrielhuav/PolitecnicoOpenWorld`,

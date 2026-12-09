@@ -41,6 +41,7 @@ Ver [01-entorno-local.md](01-entorno-local.md).
 | [06-guia-para-desarrolladores.md](06-guia-para-desarrolladores.md) | **Empieza aquí si eres nuevo.** Arquitectura, dónde tocar cada cosa, trampas |
 | [07-migracion-a-otra-pc.md](07-migracion-a-otra-pc.md) | **Si estás en una PC nueva, empieza aquí.** Qué copiar, qué instalar, cómo verificar |
 | [08-workflow-release-pendiente.md](08-workflow-release-pendiente.md) | **Pendiente.** Workflow de release con la etiqueta `manual-play-upload`, como en POW |
+| [09-plan-refactor.md](09-plan-refactor.md) | **Plan, sin implementar.** Rendimiento medido en el emulador, calidad del código, recomendación sobre KMP, fases del refactor y diseño del CI/CD |
 | [tools/](tools/) | Scripts de verificación de AAB y de alineación de páginas de 16 KB |
 
 ## Reglas de trabajo con este repo
