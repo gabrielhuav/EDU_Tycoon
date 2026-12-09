@@ -259,7 +259,7 @@ Si eres nuevo en el proyecto, empieza por la [guía para desarrolladores](README
 
 | Versión | Código | Fecha | Novedades |
 |---|---|---|---|
-| **1.4** | 6 | 8 dic 2026 ([#19](https://github.com/gabrielhuav/EDU_Tycoon/pull/19)) | Lo que se integró entre noviembre y diciembre de 2026: burbujas de ingresos, decisiones, autoguardado y audio; el Instituto Rival y sus dificultades; decoraciones, popularidad y paros con el Ing. Cárdenas; cuadrillas de obra y día y noche; monedas animadas y el HUD nuevo; un campus más estable y fluido; el tema secreto; el diálogo y las etiquetas nuevas del mapa. Además, la descarga baja a unos 84 MB, los menús estrenan música, se corrige un cierre al entrar que dependía del idioma del teléfono y el juego pasa a pedir Android 7.0 o posterior |
+| **1.4** | 6 | 8 dic 2026 ([#19](https://github.com/gabrielhuav/EDU_Tycoon/pull/19)) | Lo que se integró entre noviembre y diciembre de 2026: burbujas de ingresos, decisiones, autoguardado y audio; el Instituto Rival y sus dificultades; decoraciones, popularidad y paros con el Ing. Cárdenas; cuadrillas de obra y día y noche; monedas animadas y el HUD nuevo; un campus más estable y fluido; el tema secreto; el diálogo y las etiquetas nuevas del mapa. Además, la descarga baja a unos 84 MB, los menús estrenan música y el juego pasa a pedir Android 7.0 o posterior |
 | 1.3.1 | 5 | 14 ago 2026 | Apunta a Android 16 (API 36), como pide Google Play |
 | 1.0 a 1.3 | 1 a 4 | 12 al 22 jun 2026 | Primeras versiones en Google Play |
 
