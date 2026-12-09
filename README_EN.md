@@ -263,7 +263,7 @@ All of these documents are in Spanish.
 
 | Version | Code | Date | Highlights |
 |---|---|---|---|
-| **1.4** | 6 | 2026-12-08 ([#19](https://github.com/gabrielhuav/EDU_Tycoon/pull/19)) | Everything merged in November and December 2026: income bubbles, decisions, autosave and audio; the Rival Institute and its difficulty levels; decorations, popularity and strikes with Ing. Cárdenas; construction crews and day and night; animated coins and the new HUD; a more stable, smoother campus; the secret theme; the new dialogue box and map labels. The download also drops to about 84 MB, the menus get new music, a crash on launch that depended on the phone's language is fixed, and the game now needs Android 7.0 or later |
+| **1.4** | 6 | 2026-12-08 ([#19](https://github.com/gabrielhuav/EDU_Tycoon/pull/19)) | Everything merged in November and December 2026: income bubbles, decisions, autosave and audio; the Rival Institute and its difficulty levels; decorations, popularity and strikes with Ing. Cárdenas; construction crews and day and night; animated coins and the new HUD; a more stable, smoother campus; the secret theme; the new dialogue box and map labels. The download also drops to about 84 MB, the menus get new music, and the game now needs Android 7.0 or later |
 | 1.3.1 | 5 | 2026-08-14 | Targets Android 16 (API 36), as Google Play requires |
 | 1.0 to 1.3 | 1 to 4 | 2026-06-12 to 06-22 | First Google Play releases |
 
