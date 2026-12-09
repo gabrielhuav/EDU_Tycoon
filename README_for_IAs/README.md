@@ -88,8 +88,11 @@ Ver [01-entorno-local.md](01-entorno-local.md).
    genera ni descarga imágenes ni audio por su cuenta.
 9. **Los PRs van en inglés**: el título, la descripción y el mensaje del squash,
    con el prefijo de tipo de siempre (`feat:`, `fix:`, `docs:`…). Lo pidió
-   Gabriel el 8 dic 2026. La documentación del repo, esta guía incluida, sigue
-   en español.
+   Gabriel el 8 dic 2026.
+10. **El README principal va en inglés.** `README.md` es la versión en inglés y
+    `README_ES.md` su gemelo en español. Si cambias uno, cambia el otro en el
+    mismo PR. Lo pidió Gabriel el 9 dic 2026. El resto de la documentación,
+    esta guía incluida, sigue en español.
 
 ## Estado actual
 
