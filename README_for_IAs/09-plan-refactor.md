@@ -654,8 +654,21 @@ con Kotlin 2.2, se reemplaza por una búsqueda de texto en el job `assets`.
 
 **Protección de `main`:**
 
-- exigir `test`, `lint`, `detekt`, `assets`, `release-smoke` y `apk`;
-- mantener PR con aprobación; `CODEOWNERS` (`* @gabrielhuav`) ya existe.
+- **Hoy** tiene protección clásica de rama. Exige PR con aprobación del code
+  owner (`CODEOWNERS` dice `* @gabrielhuav`), descarta las aprobaciones viejas
+  si llegan commits, exige resolver los comentarios y no deja borrarla ni
+  hacerle force push. Gabriel se la salta como admin. No exige ningún check:
+  «Unit tests and debug build» corre en cada PR, pero no bloquea.
+- **Al fusionar el PR que crea `pr.yml`,** exigir `wrapper`, `test`, `lint`,
+  `detekt`, `assets`, `release-smoke` y `apk` con sus nombres finales. Lo
+  decidió Gabriel el 10 dic 2026. Si se exigen antes, los PRs se quedan
+  esperando checks que todavía no existen o que cambian de nombre.
+- **`release-smoke` solo corre si cambian ciertas rutas.** Para poder
+  exigirlo, ese filtro va dentro del job, con `if:`, y no en
+  `on.pull_request.paths`. GitHub cuenta un job saltado como aprobado, pero
+  si el workflow ni siquiera arranca, el check queda pendiente para siempre y
+  el PR no se puede fusionar.
+- Lo demás se queda como está.
 
 **Dependabot:** `.github/dependabot.yml` para Gradle y GitHub Actions, semanal y
 agrupado. Migrar a `gradle/libs.versions.toml` hace esos PRs legibles.
