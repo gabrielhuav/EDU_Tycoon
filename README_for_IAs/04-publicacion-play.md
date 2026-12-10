@@ -6,9 +6,38 @@
 |---|---|
 | Nombre en Play | **EDU Tycoon** |
 | Paquete | `io.moviles.IPN_Tycoon` |
-| Estado | La 1.4 (código 6) se envió a revisión el 8 dic 2026, en producción y en la prueba cerrada (Alpha). La publicación administrada está desactivada, así que sale sola al aprobarse; hasta entonces sigue la 1.3.1 (código 5). Confírmalo en Play Console |
+| Estado | La 1.4 (código 6) está en producción. Se envió a revisión el 8 dic 2026, en producción y en la prueba cerrada (Alpha), y el 10 dic 2026 Play Console la mostraba activa en producción. La publicación administrada está desactivada, así que lo que Google aprueba sale solo |
 | Alcance | 21 países o regiones (Play Console, 7 dic 2026) |
 | Cuenta | Gabriel tiene acceso a Play Console |
+| Política de privacidad | https://gabrielhuav.github.io/EDU_Tycoon/policy_en_es.html (ver [abajo](#política-de-privacidad)) |
+
+## Política de privacidad
+
+- **URL:** https://gabrielhuav.github.io/EDU_Tycoon/policy_en_es.html. Está en inglés y en
+  español, y se publicó el 9 de diciembre de 2026.
+- **Dónde vive:** GitHub Pages la sirve desde la rama `gh-pages`, igual que en
+  POW. Esa rama solo tiene `policy_en_es.html`.
+- **Protección:** el ruleset `protect-gh-pages` impide borrar la rama, hacerle
+  force push o actualizarla directamente. Solo los admins (Gabriel) se lo
+  saltan. **No la borres:** POW tuvo dos rechazos de Play porque, sin
+  `gh-pages`, su política daba 404.
+- **Contenido:** dice que la app no recopila datos. No pide permiso de
+  internet, no tiene cuentas ni SDKs de anuncios o analítica, y solo guarda
+  partidas y ajustes en el teléfono, que pueden entrar en el respaldo de
+  Android (`allowBackup="true"`). Si algo de eso cambia, hay que actualizar la
+  política, su fecha y el formulario de Seguridad de los datos.
+- **En la ficha de Play:** hasta el 10 dic 2026 la ficha enlazaba
+  `https://emmanueljuarez14.github.io/EDU_Tycoon/policy_en_es.html#espanol`.
+  Esa página son los Términos y Condiciones del repo de Emmanuel Juárez, el
+  mismo archivo que `policy_en_es.html` en la raíz de `main`; su URL está en
+  `PS/Términos y Condiciones`. No se presenta como política de privacidad, no
+  tiene correo de contacto y Gabriel no controla ese repo. Ese día, con el OK
+  de Gabriel, se cambió en Play Console (Contenido de la app → Política de
+  Privacidad) por la URL de arriba, y el cambio se envió a revisión. Confirma
+  en «Descripción general de la publicación» que Google lo aprobó.
+- **Falta el enlace dentro de la app.** Play Console pide enlazar la política
+  en la ficha y también dentro de la app, aunque la app no toque datos
+  personales. EDU todavía no lo tiene.
 
 ## Llave de subida
 
@@ -52,7 +81,7 @@ viaja dentro del bundle. Usa `tools/checkaab.py` (ver [tools/](tools/)).
 | 1.2 | 3 | 13 jun 2026 | 35 |
 | 1.3 | 4 | 22 jun 2026 | 35 |
 | 1.3.1 | 5 | 14 ago 2026 (Alpha), luego Producción | 36 |
-| 1.4 | 6 | 8 dic 2026, enviada a revisión en Alpha y Producción | 36 |
+| 1.4 | 6 | 8 dic 2026 (Alpha y Producción); activa en Producción al 10 dic 2026 | 36 |
 
 **Después de la 1.4, la siguiente versión debe usar `versionCode 7` o mayor.**
 Confirma siempre el último código en Play Console antes de subir.

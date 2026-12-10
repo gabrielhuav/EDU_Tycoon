@@ -41,6 +41,7 @@ Ver [01-entorno-local.md](01-entorno-local.md).
 | [06-guia-para-desarrolladores.md](06-guia-para-desarrolladores.md) | **Empieza aquí si eres nuevo.** Arquitectura, dónde tocar cada cosa, trampas |
 | [07-migracion-a-otra-pc.md](07-migracion-a-otra-pc.md) | **Si estás en una PC nueva, empieza aquí.** Qué copiar, qué instalar, cómo verificar |
 | [08-workflow-release-pendiente.md](08-workflow-release-pendiente.md) | **Pendiente.** Workflow de release con la etiqueta `manual-play-upload`, como en POW |
+| [09-plan-refactor.md](09-plan-refactor.md) | **Plan, sin implementar.** Rendimiento medido en el emulador, calidad del código, recomendación sobre KMP, fases del refactor y diseño del CI/CD |
 | [tools/](tools/) | Scripts de verificación de AAB y de alineación de páginas de 16 KB |
 
 ## Reglas de trabajo con este repo
@@ -87,8 +88,11 @@ Ver [01-entorno-local.md](01-entorno-local.md).
    genera ni descarga imágenes ni audio por su cuenta.
 9. **Los PRs van en inglés**: el título, la descripción y el mensaje del squash,
    con el prefijo de tipo de siempre (`feat:`, `fix:`, `docs:`…). Lo pidió
-   Gabriel el 8 dic 2026. La documentación del repo, esta guía incluida, sigue
-   en español.
+   Gabriel el 8 dic 2026.
+10. **El README principal va en inglés.** `README.md` es la versión en inglés y
+    `README_ES.md` su gemelo en español. Si cambias uno, cambia el otro en el
+    mismo PR. Lo pidió Gabriel el 9 dic 2026. El resto de la documentación,
+    esta guía incluida, sigue en español.
 
 ## Estado actual
 
