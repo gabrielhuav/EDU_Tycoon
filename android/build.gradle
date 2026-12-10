@@ -9,6 +9,28 @@ apply plugin: 'com.android.application'
 apply plugin: 'kotlin-android'
 apply plugin: 'kotlin-kapt'
 
+// La versión vive en version.properties, en la raíz. La sube el PR de release.
+def versionProps = new Properties()
+rootProject.file('version.properties').withInputStream { versionProps.load(it) }
+def appVersionCode = versionProps.getProperty('versionCode', '').trim()
+def appVersionName = versionProps.getProperty('versionName', '').trim()
+if (!appVersionCode.isInteger() || appVersionCode.toInteger() < 1 || !appVersionName) {
+  throw new GradleException("version.properties debe traer versionCode (entero positivo) y versionName")
+}
+
+// Firma de release por variables de entorno (las pone el workflow de release).
+// Sin RELEASE_KEYSTORE_PATH, como en cualquier build local, el AAB sale sin firma.
+def releaseKeystorePath = System.getenv('RELEASE_KEYSTORE_PATH')
+if (releaseKeystorePath) {
+  def missing = ['RELEASE_STORE_PASSWORD', 'RELEASE_KEY_ALIAS', 'RELEASE_KEY_PASSWORD'].findAll { !System.getenv(it) }
+  if (missing) {
+    throw new GradleException("Hay RELEASE_KEYSTORE_PATH pero faltan estas variables: ${missing.join(', ')}")
+  }
+  if (!file(releaseKeystorePath).isFile()) {
+    throw new GradleException("RELEASE_KEYSTORE_PATH no apunta a un archivo")
+  }
+}
+
 android {
   namespace = "io.moviles.IPN_Tycoon"
   compileSdk = 36
@@ -43,9 +65,21 @@ android {
     // menor a 24 (8 dic 2026). Ver README_for_IAs/04-publicacion-play.md.
     minSdkVersion 24
     targetSdkVersion 36
-    versionCode 6
-    versionName "1.4"
+    versionCode appVersionCode.toInteger()
+    versionName appVersionName
     testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+  }
+  signingConfigs {
+    release {
+      if (releaseKeystorePath) {
+        storeFile file(releaseKeystorePath)
+        // La llave de subida de EDU es un .p12, no un .jks.
+        storeType 'pkcs12'
+        storePassword System.getenv('RELEASE_STORE_PASSWORD')
+        keyAlias System.getenv('RELEASE_KEY_ALIAS')
+        keyPassword System.getenv('RELEASE_KEY_PASSWORD')
+      }
+    }
   }
   buildFeatures {
     buildConfig = true
@@ -57,9 +91,18 @@ android {
   }
   buildTypes {
     release {
+      if (releaseKeystorePath) {
+        signingConfig signingConfigs.release
+      }
       minifyEnabled true
       proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
     }
+  }
+  // La deuda de lint que ya existía queda en lint-baseline.xml; el CI solo
+  // falla por errores nuevos. Regenerar: ./gradlew :android:updateLintBaseline
+  lint {
+    baseline file('lint-baseline.xml')
+    sarifReport true
   }
 
   kotlin.compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)

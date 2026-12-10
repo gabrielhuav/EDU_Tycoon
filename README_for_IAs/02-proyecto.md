@@ -18,7 +18,7 @@ EDU_Tycoon/
 ├── core/                     ← lógica del juego, Kotlin puro, multiplataforma
 │   └── src/main/kotlin/io/moviles/IPN_Tycoon/
 ├── android/                  ← módulo Android
-│   ├── build.gradle          ← ⭐ aquí viven compileSdk, targetSdk, versionCode
+│   ├── build.gradle          ← ⭐ aquí viven compileSdk y targetSdk; versionCode sale de version.properties
 │   ├── AndroidManifest.xml   ← ⭐ en la raíz del módulo, NO en src/main/
 │   ├── proguard-rules.pro
 │   ├── res/
@@ -46,8 +46,8 @@ Ojo con dos cosas que no son como en un proyecto Android típico:
 | compileSdk | 36 | `android/build.gradle` |
 | targetSdk | 36 | `android/build.gradle` |
 | minSdk | 24 | `android/build.gradle` |
-| versionCode | 6 | `android/build.gradle` |
-| versionName | 1.4 | `android/build.gradle` |
+| versionCode | 6 | `version.properties`, en la raíz (lo lee `android/build.gradle`) |
+| versionName | 1.4 | `version.properties`, en la raíz |
 | Esquema de Room | 9 | `AppDatabase.kt` (`version = 9`) |
 
 Otras librerías relevantes: Room `2.7.0-alpha13` (con **kapt**, no KSP),

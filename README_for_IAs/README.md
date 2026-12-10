@@ -40,7 +40,7 @@ Ver [01-entorno-local.md](01-entorno-local.md).
 | [05-acceso-a-produccion.md](05-acceso-a-produccion.md) | Las 9 respuestas enviadas a Google, con fecha, y qué hacer si rechazan |
 | [06-guia-para-desarrolladores.md](06-guia-para-desarrolladores.md) | **Empieza aquí si eres nuevo.** Arquitectura, dónde tocar cada cosa, trampas |
 | [07-migracion-a-otra-pc.md](07-migracion-a-otra-pc.md) | **Si estás en una PC nueva, empieza aquí.** Qué copiar, qué instalar, cómo verificar |
-| [08-workflow-release-pendiente.md](08-workflow-release-pendiente.md) | **Pendiente.** Workflow de release con la etiqueta `manual-play-upload`, como en POW |
+| [08-workflow-release-pendiente.md](08-workflow-release-pendiente.md) | CI/CD como en POW: compuerta de PR y workflow de release. Lo que falta configurar en GitHub y en Play |
 | [tools/](tools/) | Scripts de verificación de AAB y de alineación de páginas de 16 KB |
 
 ## Reglas de trabajo con este repo
@@ -105,9 +105,10 @@ cuatro días después de enviar la solicitud.
 (dificultad del rival), el #17 (el campus del #7), el #11 (decoraciones), el #14
 (monedas e historial), el #16 (tema Atardecer Guinda), el #15 (documentación de
 la Entrega 3) y el #12 (diálogo y etiquetas del mapa). **No queda ningún PR de
-alumnos abierto.** Room va en la **v9**, con migraciones desde la 4. El CI
-(`.github/workflows/android-ci.yml`) corre las pruebas de `core` y compila la APK
-debug en cada PR y en cada push a `main`.
+alumnos abierto.** Room va en la **v9**, con migraciones desde la 4. La
+compuerta de PR (`.github/workflows/android-ci.yml`) corre en cada PR y en cada
+push a `main`: pruebas de `core`, lint, detekt, revisión de assets, AAB de
+release sin firmar y APK debug. Ver [08](08-workflow-release-pendiente.md).
 
 ## La 1.4
 
@@ -128,9 +129,9 @@ confirma en Play Console que Google la aprobó. Detalles en [04](04-publicacion-
 
 Ninguna bloquea, pero conviene no perderlas de vista:
 
-- **Workflow de release**: la etiqueta `manual-play-upload` existe, pero todavía
-  no hay workflow que genere el AAB firmado como en POW. Ver
-  [08](08-workflow-release-pendiente.md).
+- **Secretos del workflow de release**: el workflow que firma y sube el AAB ya
+  existe, pero no firma hasta que Gabriel cree el environment `play-release` y
+  cargue la llave. Ver [08](08-workflow-release-pendiente.md#lo-que-solo-gabriel-puede-configurar).
 
 - **`useLegacyPackaging`**: el bundle sale con `extractNativeLibs="true"`. Cumple
   16 KB igualmente, pero no es la configuración que Google documenta como

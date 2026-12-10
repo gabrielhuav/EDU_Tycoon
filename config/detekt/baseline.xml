@@ -1,0 +1,27 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:GameScreen.kt$GameScreen$actor is PauseMenuWindow || actor is FinPartidaWindow || actor is DecoracionMenuWindow || actor is MinijuegoWindow || actor is VentanaComida || actor is VentanaDescanso</ID>
+    <ID>ComplexCondition:GameScreen.kt$GameScreen$nivel &lt; 2 || !x.isFinite() || !y.isFinite() || !ancho.isFinite() || !alto.isFinite() || !rotacion.isFinite() || ancho &lt;= 0f || alto &lt;= 0f</ID>
+    <ID>EmptyCatchBlock:DialogoActor.kt$DialogoActor${}</ID>
+    <ID>LargeClass:GameScreen.kt$GameScreen : BaseScreen</ID>
+    <ID>LargeClass:ObraRenderer.kt$ObraRenderer : Disposable</ID>
+    <ID>LongMethod:AnimacionesCampus.kt$AnimacionesCampus$fun dibujar(batch:Batch,camera:OrthographicCamera)</ID>
+    <ID>LongMethod:GameScreen.kt$GameScreen$override fun show()</ID>
+    <ID>LongMethod:GameScreen.kt$GameScreen$private fun abrirInterior(propiedad: Propiedad)</ID>
+    <ID>LongMethod:GameScreen.kt$GameScreen$private fun actualizarIndicadoresHUD(delta: Float)</ID>
+    <ID>LongMethod:GameScreen.kt$GameScreen$private fun prepararRenderEntries()</ID>
+    <ID>LongMethod:GameScreen.kt$GameScreen$private fun renderizarMundo(delta: Float)</ID>
+    <ID>LongMethod:GameScreen.kt$GameScreen$private fun setupHUD()</ID>
+    <ID>LongMethod:GameScreen.kt$GameScreen.&lt;no name provided&gt;$override fun tap(x: Float, y: Float, count: Int, button: Int): Boolean</ID>
+    <ID>LongMethod:InteriorOverlay.kt$InteriorOverlay$fun actualizarPosicion()</ID>
+    <ID>LongMethod:InteriorOverlay.kt$InteriorOverlay$private fun mostrarSeguro(): Boolean</ID>
+    <ID>LongMethod:ObraRenderer.kt$ObraRenderer$fun dibujarEfectos(batch: Batch, propiedadId: String, area: AreaEdificio)</ID>
+    <ID>LongMethod:ObraRenderer.kt$ObraRenderer$private fun dibujarRemodelado(l: Lienzo, visual: Visual, obra: ObraEnCurso, area: AreaEdificio)</ID>
+    <ID>LongMethod:ObraRenderer.kt$ObraRenderer$private fun recortar( ruta: String, mapear: (Int, Int) -&gt; ByteArray, numBloques: Int, bloques: List&lt;Int&gt;, conTerreno: Boolean, solapar: Boolean, creadas: MutableList&lt;Texture&gt;, conTierra: Boolean = false ): Pair&lt;Texture?, Map&lt;Int, Pieza&gt;&gt;</ID>
+    <ID>UnusedParameter:GameScreen.kt$GameScreen$goldStyle: Label.LabelStyle</ID>
+    <ID>UnusedPrivateProperty:GameScreen.kt$GameScreen$private val tempVec2 = Vector2()</ID>
+    <ID>UnusedPrivateProperty:InteriorOverlay.kt$InteriorOverlay$private var errorApertura: String? = null</ID>
+  </CurrentIssues>
+</SmellBaseline>

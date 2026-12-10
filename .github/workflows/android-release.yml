@@ -1,0 +1,466 @@
+name: Android release
+
+# Release de EDU Tycoon, copiado de android-release.yml de Politécnico Open World
+# (POW) y adaptado. Guía completa: README_for_IAs/08-workflow-release-pendiente.md.
+#
+#   play-compliance           versionCode, política de privacidad y targetSdk.
+#                             Decide si esta corrida entrega algo a Play.
+#   release                   APK debug en el GitHub Release `debug-latest`.
+#   playstore-closed-testing  AAB firmado → Play, pista de prueba cerrada
+#                             (`alpha`), como borrador. Con la etiqueta
+#                             manual-play-upload solo deja el AAB como artefacto.
+#   tag                       Marca con vX.Y+N el commit entregado a Play.
+#
+# Diferencias con POW:
+# - No hay bot que suba la versión en main: en POW ese push falla con 403
+#   porque main exige PR y aprobación. Aquí la versión vive en
+#   version.properties y la sube el PR de release.
+# - workflow_dispatch sirve también para compilar desde release/x.y ANTES del
+#   merge. La regla de Gabriel es mergear el PR de release después de mandar el
+#   build en Play Console.
+# - Solo se entrega a Play si el versionCode supera al último entregado. Un PR
+#   normal no sube la versión, así que su merge solo actualiza debug-latest.
+# - Los secretos viven en el environment play-release: cada entrega espera la
+#   aprobación de Gabriel.
+
+on:
+  # Manual, desde la pestaña Actions o con
+  #   gh workflow run android-release.yml --ref release/1.5
+  #   gh workflow run android-release.yml --ref release/1.5 -f solo_artefacto=true
+  workflow_dispatch:
+    inputs:
+      solo_artefacto:
+        description: "Solo dejar el AAB firmado como artefacto, sin subirlo a Play (igual que la etiqueta manual-play-upload)"
+        type: boolean
+        default: false
+  # Al mergear un PR a main. pull_request_target, y no pull_request, porque los
+  # PRs de los alumnos vienen de forks y pull_request no recibe secretos. Nunca
+  # compila el código del fork sin unir: solo el commit ya mergeado.
+  pull_request_target:
+    branches:
+      - main
+    types:
+      - closed
+
+permissions:
+  contents: read
+
+env:
+  RELEASE_SHA: ${{ github.event.pull_request.merge_commit_sha || github.sha }}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # ── 0) Puerta de cumplimiento de Play y versión ──────────────────────────────
+  play-compliance:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # Para buscar la etiqueta manual-play-upload en el PR de la rama.
+      pull-requests: read
+    outputs:
+      deliver: ${{ steps.version.outputs.deliver }}
+      manual: ${{ steps.version.outputs.manual }}
+      version_code: ${{ steps.version.outputs.code }}
+      version_name: ${{ steps.version.outputs.name }}
+      tag: ${{ steps.version.outputs.tag }}
+    env:
+      # Variables del repositorio (Settings → Secrets and variables → Actions →
+      # Variables). EDU no tiene cuentas, así que DELETION_URL es opcional.
+      POLICY_URL: ${{ vars.POLICY_URL }}
+      CONTACT_EMAIL: ${{ vars.CONTACT_EMAIL }}
+      DELETION_URL: ${{ vars.DELETION_URL }}
+      # La 1.4, subida a mano antes de que existiera este workflow.
+      LAST_MANUAL_VERSION_CODE: "6"
+      # El targetSdk mínimo que Play pide hoy a las actualizaciones. Súbelo
+      # cuando Play suba el suyo.
+      MIN_TARGET_SDK: "36"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ env.RELEASE_SHA }}
+          persist-credentials: false
+          allow-unsafe-pr-checkout: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.merged == true }}
+
+      - name: Versión y si toca entregar a Play
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_IS_MANUAL: ${{ contains(github.event.pull_request.labels.*.name, 'manual-play-upload') }}
+          INPUT_MANUAL: ${{ inputs.solo_artefacto }}
+        run: |
+          prop() {
+            sed -nE "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*([^[:space:]]+)[[:space:]]*\$/\1/p" version.properties | head -1
+          }
+          # versionCode en una revisión; antes de version.properties vivía en android/build.gradle.
+          code_at() {
+            local code
+            code=$(git show "$1:version.properties" 2>/dev/null \
+              | sed -nE 's/^[[:space:]]*versionCode[[:space:]]*=[[:space:]]*([0-9]+)[[:space:]]*$/\1/p' | head -1) || true
+            if [ -z "$code" ]; then
+              code=$(git show "$1:android/build.gradle" 2>/dev/null \
+                | sed -nE 's/^[[:space:]]*versionCode[[:space:]]+([0-9]+).*/\1/p' | head -1) || true
+            fi
+            echo "${code:-0}"
+          }
+
+          CODE=$(prop versionCode)
+          NAME=$(prop versionName)
+          if ! [[ "$CODE" =~ ^[0-9]+$ ]] || [ -z "$NAME" ]; then
+            echo "::error file=version.properties::version.properties debe traer versionCode (entero) y versionName."
+            exit 1
+          fi
+          TAG="v${NAME}+${CODE}"
+
+          # Lo último entregado: la 1.4 a mano, las etiquetas vX.Y+N que deja
+          # este workflow y la versión de main antes de este cambio.
+          DELIVERED=$(git ls-remote --tags origin 'refs/tags/v*' \
+            | sed -nE 's#.*refs/tags/v[^+^]+\+([0-9]+)$#\1#p' | sort -n | tail -1)
+          if [ "$GITHUB_EVENT_NAME" = "pull_request_target" ]; then
+            git fetch --quiet --depth=1 origin "$BASE_SHA"
+            BASE_CODE=$(code_at "$BASE_SHA")
+          elif [ "$GITHUB_REF_NAME" != "main" ]; then
+            git fetch --quiet --depth=1 origin main
+            BASE_CODE=$(code_at FETCH_HEAD)
+          else
+            BASE_CODE=0
+          fi
+          PREV=$LAST_MANUAL_VERSION_CODE
+          for N in "${DELIVERED:-0}" "$BASE_CODE"; do
+            if [ "$N" -gt "$PREV" ]; then PREV=$N; fi
+          done
+          echo "versionCode $CODE ($NAME). Último entregado o en main: $PREV."
+
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            MANUAL=false
+            if [ "$INPUT_MANUAL" = "true" ]; then MANUAL=true; fi
+            # El PR abierto desde esta rama, si lo hay, puede traer la etiqueta.
+            LABELS=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$GITHUB_REF_NAME" --state open \
+              --json labels --jq '.[].labels[].name' || true)
+            if printf '%s\n' "$LABELS" | grep -qx 'manual-play-upload'; then MANUAL=true; fi
+          else
+            MANUAL=$PR_IS_MANUAL
+          fi
+
+          DELIVER=true
+          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
+            if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+              echo "::error::$TAG ya se entregó a Play. Sube versionCode en version.properties. Si ese AAB nunca llegó a Play, borra la etiqueta (git push origin :refs/tags/$TAG) y vuelve a lanzar."
+              exit 1
+            fi
+            DELIVER=false
+            REASON="$TAG ya se entregó (seguramente desde la rama de release, antes del merge)."
+          elif [ "$CODE" -le "$PREV" ]; then
+            if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+              echo "::error file=version.properties::El versionCode no aumenta: es $CODE y lo último entregado o en main es $PREV. Play rechaza un código repetido."
+              exit 1
+            fi
+            DELIVER=false
+            REASON="El PR no sube el versionCode ($CODE): no es un release."
+          fi
+
+          {
+            echo "code=$CODE"
+            echo "name=$NAME"
+            echo "tag=$TAG"
+            echo "deliver=$DELIVER"
+            echo "manual=$MANUAL"
+          } >> "$GITHUB_OUTPUT"
+          if [ "$DELIVER" = "true" ]; then
+            echo "### Se entrega $TAG a Play" >> "$GITHUB_STEP_SUMMARY"
+            if [ "$MANUAL" = "true" ]; then
+              echo "Con manual-play-upload: el AAB firmado queda como artefacto y no se sube." >> "$GITHUB_STEP_SUMMARY"
+            fi
+          else
+            echo "::notice::$REASON No se entrega nada a Play."
+            echo "### Sin entrega a Play" >> "$GITHUB_STEP_SUMMARY"
+            echo "$REASON" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Política de privacidad responde y trae el correo de contacto
+        if: steps.version.outputs.deliver == 'true'
+        run: |
+          if [ -z "$POLICY_URL" ] || [ -z "$CONTACT_EMAIL" ]; then
+            echo "::error::Faltan las variables del repositorio POLICY_URL o CONTACT_EMAIL (Settings → Secrets and variables → Actions → Variables). Ver README_for_IAs/08-workflow-release-pendiente.md."
+            exit 1
+          fi
+          FAIL=0
+          for URL in "$POLICY_URL" ${DELETION_URL:+"$DELETION_URL"}; do
+            echo "── $URL"
+            CODE=$(curl -sS -L --retry 4 --retry-delay 5 --retry-all-errors --max-time 45 \
+                   -o page.html -w '%{http_code}' "$URL" || echo "000")
+            if [ "$CODE" != "200" ]; then
+              echo "::error::$URL respondió HTTP $CODE (se esperaba 200). Play rechaza la app si la política no carga. La sirve la rama gh-pages."
+              FAIL=1
+              continue
+            fi
+            BYTES=$(wc -c < page.html)
+            if [ "$BYTES" -lt 500 ]; then
+              echo "::error::$URL respondió 200 pero solo trae $BYTES bytes: la página parece rota."
+              FAIL=1
+            elif ! grep -qF "$CONTACT_EMAIL" page.html; then
+              echo "::error::$URL no trae el correo de contacto (CONTACT_EMAIL)."
+              FAIL=1
+            else
+              echo "OK: HTTP 200, $BYTES bytes, con el correo de contacto."
+            fi
+          done
+          exit $FAIL
+
+      - name: targetSdk cumple el mínimo de Play
+        if: steps.version.outputs.deliver == 'true'
+        run: |
+          SDK=$(sed -nE 's/^[[:space:]]*targetSdkVersion[[:space:]]+([0-9]+).*/\1/p' android/build.gradle | head -1)
+          if [ -z "$SDK" ] || [ "$SDK" -lt "$MIN_TARGET_SDK" ]; then
+            echo "::error file=android/build.gradle::targetSdk es ${SDK:-?} y Play pide $MIN_TARGET_SDK o más."
+            exit 1
+          fi
+          echo "targetSdk $SDK (mínimo $MIN_TARGET_SDK)."
+
+      - name: Notas de la versión
+        if: steps.version.outputs.deliver == 'true'
+        run: |
+          if [ -n "$(ls -A distribution/whatsnew 2>/dev/null)" ]; then
+            echo "Notas en distribution/whatsnew/: $(ls distribution/whatsnew | tr '\n' ' ')"
+          else
+            echo "::warning::Sin notas en distribution/whatsnew/. Escríbelas en Play Console antes de mandar a revisión."
+          fi
+
+  # ── 1) APK debug → GitHub Release `debug-latest` ─────────────────────────────
+  release:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    # Si dos merges llegan juntos, gana el más nuevo.
+    concurrency:
+      group: debug-latest
+      cancel-in-progress: true
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ env.RELEASE_SHA }}
+          persist-credentials: false
+          allow-unsafe-pr-checkout: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.merged == true }}
+      - name: JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - name: Versión
+        run: |
+          echo "VERSION_NAME=$(sed -nE 's/^[[:space:]]*versionName[[:space:]]*=[[:space:]]*([^[:space:]]+).*/\1/p' version.properties)" >> "$GITHUB_ENV"
+      - name: APK debug
+        run: ./gradlew :android:assembleDebug --console=plain
+      - name: Mover la etiqueta debug-latest a este commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # Si ya existe, el paso siguiente no la mueve por su cuenta. Si todavía
+        # no existe, el paso siguiente la crea en RELEASE_SHA.
+        run: |
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/debug-latest" \
+            -f sha="$RELEASE_SHA" -F force=true >/dev/null \
+            || echo "La etiqueta debug-latest todavía no existe; la crea el paso siguiente."
+      - name: GitHub Release debug-latest
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        with:
+          tag_name: debug-latest
+          name: "Latest Debug APK"
+          body: |
+            EDU Tycoon ${{ env.VERSION_NAME }}, APK de depuración.
+
+            ${{ github.event.pull_request.number && format('PR: #{0}, de {1}', github.event.pull_request.number, github.event.pull_request.user.login) || format('Lanzado a mano desde {0}', github.ref_name) }}
+            Commit: ${{ env.RELEASE_SHA }}
+          target_commitish: ${{ env.RELEASE_SHA }}
+          make_latest: true
+          draft: false
+          prerelease: false
+          files: android/build/outputs/apk/debug/android-debug.apk
+
+  # ── 2) AAB firmado → Play, prueba cerrada (pista `alpha`) ───────────────────
+  playstore-closed-testing:
+    needs: [play-compliance]
+    if: needs.play-compliance.outputs.deliver == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    # Gabriel aprueba cada corrida; hasta entonces los secretos no se liberan.
+    environment: play-release
+    # Dos entregas nunca corren a la vez.
+    concurrency:
+      group: play-release-upload
+      cancel-in-progress: false
+    env:
+      VERSION_CODE: ${{ needs.play-compliance.outputs.version_code }}
+      VERSION_NAME: ${{ needs.play-compliance.outputs.version_name }}
+      MANUAL_PLAY_UPLOAD: ${{ needs.play-compliance.outputs.manual }}
+      AAB: android/build/outputs/bundle/release/android-release.aab
+      BUNDLETOOL_VERSION: "1.18.3"
+      BUNDLETOOL_SHA256: a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ env.RELEASE_SHA }}
+          persist-credentials: false
+          allow-unsafe-pr-checkout: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.merged == true }}
+
+      - name: Validar secretos de firma y de Play
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS || vars.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          MISSING=0
+          for NAME in RELEASE_KEYSTORE_BASE64 RELEASE_STORE_PASSWORD RELEASE_KEY_ALIAS RELEASE_KEY_PASSWORD; do
+            if [ -z "${!NAME}" ]; then
+              echo "::error::Falta $NAME en el environment play-release. Ver README_for_IAs/08-workflow-release-pendiente.md."
+              MISSING=1
+            fi
+          done
+          if [ "$MANUAL_PLAY_UPLOAD" != "true" ] && [ -z "$PLAY_SERVICE_ACCOUNT_JSON" ]; then
+            echo "::error::Falta PLAY_SERVICE_ACCOUNT_JSON para subir a Play. Sin él, usa la etiqueta manual-play-upload en el PR."
+            MISSING=1
+          fi
+          exit $MISSING
+
+      - name: JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - name: Llave de subida a un archivo temporal
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+        run: |
+          umask 077
+          printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload.p12"
+          echo "RELEASE_KEYSTORE_PATH=$RUNNER_TEMP/upload.p12" >> "$GITHUB_ENV"
+
+      # Si la llave, la contraseña o el alias no casan, el error real queda
+      # escondido dentro de la firma de Gradle. Aquí sale antes de compilar.
+      - name: Revisar la llave (PKCS12, contraseña, alias y huella)
+        env:
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS || vars.RELEASE_KEY_ALIAS }}
+          UPLOAD_CERT_SHA256: ${{ vars.UPLOAD_CERT_SHA256 }}
+        run: |
+          SIZE=$(stat -c%s "$RELEASE_KEYSTORE_PATH")
+          if [ "$SIZE" -lt 100 ]; then
+            echo "::error::La llave quedó vacía al decodificar RELEASE_KEYSTORE_BASE64 ($SIZE bytes). Vuelve a cargarla en base64, sin saltos de línea."
+            exit 1
+          fi
+          if ! keytool -list -storetype PKCS12 -keystore "$RELEASE_KEYSTORE_PATH" \
+               -storepass:env RELEASE_STORE_PASSWORD > "$RUNNER_TEMP/ks.txt" 2>&1; then
+            echo "::error::No se pudo abrir la llave con RELEASE_STORE_PASSWORD: contraseña incorrecta o archivo dañado."
+            exit 1
+          fi
+          if ! keytool -list -v -storetype PKCS12 -keystore "$RELEASE_KEYSTORE_PATH" \
+               -storepass:env RELEASE_STORE_PASSWORD -alias "$RELEASE_KEY_ALIAS" > "$RUNNER_TEMP/alias.txt" 2>&1; then
+            echo "::error::El alias de RELEASE_KEY_ALIAS no existe en la llave. Alias disponibles:"
+            grep -i 'alias' "$RUNNER_TEMP/ks.txt" || true
+            exit 1
+          fi
+          HUELLA=$(sed -nE 's/^[[:space:]]*SHA256:[[:space:]]*([0-9A-F:]+).*/\1/p' "$RUNNER_TEMP/alias.txt" | head -1)
+          echo "Huella SHA-256 del certificado de subida: $HUELLA"
+          if [ -n "$UPLOAD_CERT_SHA256" ] && [ "$HUELLA" != "$UPLOAD_CERT_SHA256" ]; then
+            echo "::error::La huella no coincide con UPLOAD_CERT_SHA256: no es la llave de subida de EDU Tycoon."
+            exit 1
+          fi
+          rm -f "$RUNNER_TEMP/ks.txt" "$RUNNER_TEMP/alias.txt"
+          echo "Llave OK. Si aun así falla la firma, revisa RELEASE_KEY_PASSWORD."
+
+      - name: AAB firmado
+        env:
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS || vars.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        # --stacktrace: si la firma falla, muestra la causa real ("Cannot recover
+        # key" = RELEASE_KEY_PASSWORD incorrecta). -Xmx4g: R8 y Zipflinger no caben
+        # en el 1 GB de gradle.properties.
+        run: ./gradlew :android:bundleRelease '-Dorg.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8' --stacktrace --console=plain
+
+      - name: Revisar el AAB (firma, versión y 16 KB)
+        run: python3 README_for_IAs/tools/checkaab.py "$AAB" --firmado --version-code "$VERSION_CODE" --version-name "$VERSION_NAME"
+
+      - name: Bajar bundletool
+        run: |
+          curl -sSLf --retry 3 -o "$RUNNER_TEMP/bundletool.jar" \
+            "https://github.com/google/bundletool/releases/download/${BUNDLETOOL_VERSION}/bundletool-all-${BUNDLETOOL_VERSION}.jar"
+          echo "${BUNDLETOOL_SHA256}  $RUNNER_TEMP/bundletool.jar" | sha256sum -c -
+      - name: Tamaño de la descarga desde Play
+        run: python3 README_for_IAs/tools/check_download_size.py "$AAB" --bundletool "$RUNNER_TEMP/bundletool.jar"
+
+      - name: Guardar el AAB firmado como artefacto
+        uses: actions/upload-artifact@v7
+        with:
+          name: edu-tycoon-${{ env.VERSION_NAME }}-${{ env.VERSION_CODE }}-aab
+          path: ${{ env.AAB }}
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Notas de la versión (si las hay)
+        id: notas
+        run: |
+          if [ -n "$(ls -A distribution/whatsnew 2>/dev/null)" ]; then
+            echo "dir=distribution/whatsnew" >> "$GITHUB_OUTPUT"
+          else
+            echo "dir=" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Subir a Play (prueba cerrada, borrador)
+        if: env.MANUAL_PLAY_UPLOAD != 'true'
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: io.moviles.IPN_Tycoon
+          releaseFiles: ${{ env.AAB }}
+          # "alpha" es la pista de prueba cerrada clásica, como en POW.
+          tracks: alpha
+          # Borrador: Gabriel lo revisa y lo manda a revisión en Play Console.
+          # Nunca va directo a producción.
+          status: draft
+          releaseName: "EDU Tycoon ${{ env.VERSION_NAME }} (${{ env.VERSION_CODE }})"
+          whatsNewDirectory: ${{ steps.notas.outputs.dir }}
+
+      - name: Entrega manual (etiqueta manual-play-upload)
+        if: env.MANUAL_PLAY_UPLOAD == 'true'
+        run: |
+          echo "::notice::No se subió a Play. Descarga el artefacto edu-tycoon-${VERSION_NAME}-${VERSION_CODE}-aab de esta corrida y súbelo en Play Console."
+
+      - name: Borrar la llave del runner
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.p12"
+
+  # ── 3) Etiqueta vX.Y+N en el commit entregado ───────────────────────────────
+  # Así una segunda corrida con el mismo versionCode (por ejemplo, el merge del
+  # PR de release después de entregar desde su rama) no lo vuelve a subir.
+  tag:
+    needs: [play-compliance, playstore-closed-testing]
+    if: needs.playstore-closed-testing.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Crear la etiqueta
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.play-compliance.outputs.tag }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$RELEASE_SHA" >/dev/null
+          echo "Etiqueta $TAG en $RELEASE_SHA." >> "$GITHUB_STEP_SUMMARY"

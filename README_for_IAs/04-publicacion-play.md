@@ -96,11 +96,13 @@ Es la primera versión con todo lo de los alumnos (ver
 
 ## Cómo se hace un release
 
-No hay `signingConfig` en el build, así que `./gradlew :android:bundleRelease`
-produce un AAB **sin firmar**. La firma es manual.
+Hay dos caminos: el workflow de release, que firma en el CI
+([08](08-workflow-release-pendiente.md)), o la firma a mano de abajo. Sin
+`RELEASE_KEYSTORE_PATH` en el entorno, como en cualquier build local,
+`./gradlew :android:bundleRelease` produce un AAB **sin firmar**.
 
-1. **Subir la versión** en `android/build.gradle`: `versionCode` (mayor que el
-   último de Play) y `versionName`.
+1. **Subir la versión** en `version.properties`, en la raíz: `versionCode`
+   (mayor que el último de Play) y `versionName`. Va en el PR de release.
 2. **Sincronizar Gradle en Android Studio** (el icono del elefante). Saltarse
    esto ya causó un error real: el bundle salió con el `versionName` viejo
    porque Studio usó una sincronización obsoleta.
@@ -121,9 +123,11 @@ produce un AAB **sin firmar**. La firma es manual.
    versionCode, versionName, targetSdk y la huella de la firma.
 5. **Subir** en Play Console → Prueba cerrada → Alpha → Crear versión.
 
-Queda pendiente automatizarlo con un workflow de GitHub Actions como el de POW,
-que firme el AAB al unir un PR a `main` y lo deje como artefacto si el PR lleva
-la etiqueta `manual-play-upload`. Ver [08](08-workflow-release-pendiente.md).
+El workflow de release (`.github/workflows/android-release.yml`) automatiza
+estos pasos: firma el AAB, lo revisa y lo sube como borrador a la prueba
+cerrada, o lo deja como artefacto si el PR lleva la etiqueta
+`manual-play-upload`. Funciona cuando Gabriel cargue los secretos. Ver
+[08](08-workflow-release-pendiente.md).
 
 ### Regenerar el zip de símbolos nativos (opcional)
 

@@ -1,0 +1,10 @@
+# Rutas fijas del código que pueden no existir: el código revisa exists() y
+# tiene un respaldo. El job `assets` no las marca como faltantes.
+# Rutas relativas a assets/, con /.
+
+# AnimacionesCampus: si falta, los autos siguen los carriles del TMX.
+Mapa/avenida_autos.txt
+# CaminantesCampus: si falta, los alumnos usan los centros de las losetas.
+Mapa/rutas_alumnos.txt
+# GameScreen: fachada frontal opcional de la Biblioteca nivel 3.
+Mapa/Edificios/Bibliotecalvl3_frente.png

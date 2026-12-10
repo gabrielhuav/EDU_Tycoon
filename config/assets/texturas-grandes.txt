@@ -1,0 +1,11 @@
+# Texturas que ya pasaban de 2048 px por lado el 10 dic 2026. El job `assets`
+# las deja pasar; cualquier otra que pase de 2048 px hace fallar la compuerta.
+# Muchos GPU de gama baja topan las texturas en 2048 o 4096 px, y una de
+# 4096x4096 ocupa 64 MB de memoria de video sin comprimir (plan de refactor,
+# §2.3). Cuando una se reduzca, bórrala de aquí; el job avisa si sobra alguna.
+# Rutas relativas a assets/, con /.
+back_main.png
+menuicon.png
+partidasguardadas.png
+Mapa/Edificios/computolvl1.png
+Mapa/Edificios/computolvl2.png
