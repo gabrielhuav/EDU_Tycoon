@@ -1,41 +1,294 @@
 name: Android CI
 
+# Compuerta de calidad de cada PR hacia main, copiada de pr-quality-gate.yml de
+# Politécnico Open World (POW) y adaptada a EDU Tycoon. Corre ANTES del merge.
+# El release es otro workflow (android-release.yml) y corre al mergear.
+#
+# Los siete jobs son los checks que se vuelven obligatorios en main cuando se
+# fusione este workflow (README_for_IAs/09-plan-refactor.md §6.2):
+#   wrapper · test · lint · detekt · assets · release-smoke · apk
+# Si renombras un job, cámbialo también en la protección de main, o los PRs se
+# quedan esperando un check que ya no existe.
+#
+# El archivo se sigue llamando android-ci.yml porque el README enlaza su insignia.
+
 on:
   pull_request:
-    branches: [ main ]
+    branches:
+      - main
+    types:
+      - opened
+      - synchronize
+      - reopened
+  # También en main después de cada merge: llena la caché de Gradle que leen los
+  # PRs (desde un PR la caché es de solo lectura) y alimenta la insignia del README.
   push:
-    branches: [ main ]
+    branches:
+      - main
+
+# Cancela las corridas viejas de un PR cuando llegan commits nuevos. En main no
+# cancela nada: cada merge termina su corrida.
+concurrency:
+  group: android-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
 
 jobs:
-  build:
-    name: Unit tests and debug build
+  # ── El gradle-wrapper.jar del repo debe ser uno publicado por Gradle ─────────
+  wrapper:
     runs-on: ubuntu-latest
-
+    timeout-minutes: 10
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Validar el Gradle wrapper
+        uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
 
-      - name: Set up JDK 21
-        uses: actions/setup-java@v4
+  # ── Pruebas unitarias de core ────────────────────────────────────────────────
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: JDK 21
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: '21'
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Make Gradle Wrapper executable
-        run: chmod +x gradlew
-
-      - name: Run unit tests (core)
-        run: ./gradlew core:test --console=plain
-
-      - name: Build debug APK (android)
-        run: ./gradlew android:assembleDebug --console=plain
-
-      - name: Upload test report
-        if: always()
-        uses: actions/upload-artifact@v4
+          java-version: "21"
+      - name: Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - name: Pruebas de core
+        run: ./gradlew :core:test --console=plain
+      - name: Guardar el reporte de pruebas
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
         with:
           name: core-test-report
           path: core/build/reports/tests/test/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # ── Android Lint (bloquea solo lo nuevo) ────────────────────────────────────
+  # La deuda que ya existía está en android/lint-baseline.xml. Regenerarla:
+  #   ./gradlew :android:updateLintBaseline
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - name: Android Lint
+        run: ./gradlew :android:lintRelease --console=plain
+      - name: Guardar el reporte de lint (HTML y SARIF)
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: lint-report
+          path: |
+            android/build/reports/lint-results-release.html
+            android/build/reports/lint-results-release.sarif
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # ── detekt (bloquea solo lo nuevo) ──────────────────────────────────────────
+  # Se usa la CLI y no el plugin de Gradle, como en POW: así no toca el build de
+  # la app. La deuda que ya existía está en config/detekt/baseline.xml; cómo
+  # regenerarla está en config/detekt/detekt.yml.
+  detekt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DETEKT_VERSION: "1.23.8"
+      # SHA-256 de lib/detekt-cli-1.23.8-all.jar dentro del zip oficial.
+      DETEKT_JAR_SHA256: f5235fdf3e0ca6d86a74d2a2614f1f0794dcd941bd987b2debf17f1202588754
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Bajar la CLI de detekt
+        run: |
+          curl -sSLf --retry 3 -o detekt-cli.zip \
+            "https://github.com/detekt/detekt/releases/download/v${DETEKT_VERSION}/detekt-cli-${DETEKT_VERSION}.zip"
+          # -o: el zip trae entradas duplicadas y sin -o unzip pregunta y muere
+          # con EOF (fallo de POW, 15 jul 2026).
+          unzip -q -o detekt-cli.zip
+          echo "${DETEKT_JAR_SHA256}  detekt-cli-${DETEKT_VERSION}/lib/detekt-cli-${DETEKT_VERSION}-all.jar" | sha256sum -c -
+      - name: detekt
+        run: |
+          java -jar "detekt-cli-${DETEKT_VERSION}/lib/detekt-cli-${DETEKT_VERSION}-all.jar" \
+            --config config/detekt/detekt.yml \
+            --build-upon-default-config \
+            --baseline config/detekt/baseline.xml \
+            --input core/src/main/kotlin,android/src/main/kotlin \
+            --report sarif:detekt-results.sarif
+      - name: Guardar el SARIF de detekt
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: detekt-sarif
+          path: detekt-results.sarif
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # ── Assets, format() sin Locale y versionCode (sin compilar nada) ───────────
+  assets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          # Dos commits: el merge del PR y main, para comparar el versionCode.
+          fetch-depth: 2
+      - name: Rutas, mayúsculas, texturas y presupuesto de assets
+        run: python3 README_for_IAs/tools/check_assets.py
+      - name: format() sin Locale
+        if: ${{ !cancelled() }}
+        run: python3 README_for_IAs/tools/check_format_locale.py
+      - name: versionCode (no baja; en ramas release/* sube)
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          # versionCode de version.properties en una revisión; antes de que ese
+          # archivo existiera, vivía en android/build.gradle.
+          code_at() {
+            local code
+            code=$(git show "$1:version.properties" 2>/dev/null \
+              | sed -nE 's/^[[:space:]]*versionCode[[:space:]]*=[[:space:]]*([0-9]+)[[:space:]]*$/\1/p' | head -1) || true
+            if [ -z "$code" ]; then
+              code=$(git show "$1:android/build.gradle" 2>/dev/null \
+                | sed -nE 's/^[[:space:]]*versionCode[[:space:]]+([0-9]+).*/\1/p' | head -1) || true
+            fi
+            echo "$code"
+          }
+          NEW=$(code_at HEAD)
+          OLD=$(code_at HEAD^1)
+          echo "versionCode: main tiene ${OLD:-?}, este PR deja ${NEW:-?}."
+          if [ -z "$NEW" ]; then
+            echo "::error file=version.properties::No se pudo leer versionCode de version.properties."
+            exit 1
+          fi
+          if [ -n "$OLD" ] && [ "$NEW" -lt "$OLD" ]; then
+            echo "::error file=version.properties::versionCode baja de $OLD a $NEW. Play rechaza un código menor o repetido."
+            exit 1
+          fi
+          case "$HEAD_REF" in
+            release/*)
+              if [ -n "$OLD" ] && [ "$NEW" -le "$OLD" ]; then
+                echo "::error file=version.properties::Un PR de release debe subir versionCode: main tiene $OLD y esta rama $NEW."
+                exit 1
+              fi ;;
+          esac
+
+  # ── AAB de release sin firmar: manifest, 16 KB y tamaño de la descarga ──────
+  # Solo hace falta si el PR toca android/, assets/ o Gradle. El filtro va
+  # DENTRO del job, con if: en cada paso, y no en on.pull_request.paths: si el
+  # workflow no arrancara, este check obligatorio se quedaría pendiente para
+  # siempre y el PR no se podría fusionar.
+  release-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      BUNDLETOOL_VERSION: "1.18.3"
+      BUNDLETOOL_SHA256: a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29
+      AAB: android/build/outputs/bundle/release/android-release.aab
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: ¿El PR toca android/, assets/ o Gradle?
+        id: rutas
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != "pull_request" ]; then
+            echo "correr=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          CAMBIOS=$(git diff --name-only HEAD^1 HEAD)
+          PATRON='^(android/|assets/|gradle/|gradlew|[^/]+\.gradle$|gradle\.properties$|version\.properties$|README_for_IAs/tools/(checkaab|elfalign|check_download_size)\.py$|\.github/workflows/android-ci\.yml$)'
+          if printf '%s\n' "$CAMBIOS" | grep -qE "$PATRON"; then
+            echo "correr=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "correr=false" >> "$GITHUB_OUTPUT"
+            echo "Este PR no toca android/, assets/ ni Gradle: no hace falta armar el AAB." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: JDK 21
+        if: steps.rutas.outputs.correr == 'true'
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Gradle
+        if: steps.rutas.outputs.correr == 'true'
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - name: AAB de release sin firmar
+        if: steps.rutas.outputs.correr == 'true'
+        # R8 necesita más que el 1 GB de gradle.properties (en POW, Zipflinger
+        # agotó 2 GB al armar el AAB).
+        run: ./gradlew :android:bundleRelease '-Dorg.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8' --console=plain
+      - name: Manifest y alineación de 16 KB (checkaab.py)
+        if: steps.rutas.outputs.correr == 'true'
+        run: |
+          CODE=$(sed -nE 's/^[[:space:]]*versionCode[[:space:]]*=[[:space:]]*([0-9]+)[[:space:]]*$/\1/p' version.properties)
+          NAME=$(sed -nE 's/^[[:space:]]*versionName[[:space:]]*=[[:space:]]*([^[:space:]]+)[[:space:]]*$/\1/p' version.properties)
+          python3 README_for_IAs/tools/checkaab.py "$AAB" --version-code "$CODE" --version-name "$NAME"
+      - name: Bajar bundletool
+        if: steps.rutas.outputs.correr == 'true'
+        run: |
+          curl -sSLf --retry 3 -o "$RUNNER_TEMP/bundletool.jar" \
+            "https://github.com/google/bundletool/releases/download/${BUNDLETOOL_VERSION}/bundletool-all-${BUNDLETOOL_VERSION}.jar"
+          echo "${BUNDLETOOL_SHA256}  $RUNNER_TEMP/bundletool.jar" | sha256sum -c -
+      - name: Tamaño de la descarga desde Play
+        if: steps.rutas.outputs.correr == 'true'
+        run: python3 README_for_IAs/tools/check_download_size.py "$AAB" --bundletool "$RUNNER_TEMP/bundletool.jar"
+
+  # ── APK de depuración ───────────────────────────────────────────────────────
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - name: APK debug
+        run: ./gradlew :android:assembleDebug --console=plain
+      - name: Guardar el APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: edu-tycoon-debug-apk
+          path: android/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 7

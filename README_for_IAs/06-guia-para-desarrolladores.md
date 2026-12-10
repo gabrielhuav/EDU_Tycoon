@@ -173,7 +173,7 @@ clases generadas por reflexión que R8 podría recortar. Antes de publicar, prue
 
 | Cosa | Por qué |
 |---|---|
-| `versionCode` | Debe ser mayor que el último de Play. Míralo en Play Console, no en el repo. Ver [04](04-publicacion-play.md). |
+| `versionCode` | Vive en `version.properties` y solo lo cambia el PR de release. Debe ser mayor que el último de Play: míralo en Play Console, no en el repo. Ver [04](04-publicacion-play.md). |
 | `android:appCategory="game"` | Exime al juego del requisito de orientación en pantallas grandes de Android 16. Quitarlo rompe el `screenOrientation="landscape"`. |
 | `targetSdk` | Play exige un nivel mínimo con fecha límite anual. Ver [03](03-migracion-android-16.md). |
 | `minSdk 24` | Lo exige la protección automática de Play: con 21, Play rechazó el AAB de la 1.4. Bajarlo vuelve a bloquear la subida, y subirlo deja fuera más dispositivos. |

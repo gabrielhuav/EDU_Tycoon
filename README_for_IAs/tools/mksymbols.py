@@ -27,11 +27,16 @@ ABIS = ['arm64-v8a', 'armeabi-v7a', 'x86', 'x86_64']
 
 
 def version_code(repo):
-    """Lee el versionCode de android/build.gradle."""
-    path = os.path.join(repo, 'android', 'build.gradle')
-    with open(path, encoding='utf-8') as f:
-        match = re.search(r'^\s*versionCode\s+(\d+)', f.read(), re.M)
-    return match.group(1) if match else 'unknown'
+    """Lee el versionCode de version.properties (o de android/build.gradle, antes de 1.5)."""
+    for name, pattern in (('version.properties', r'^\s*versionCode\s*=\s*(\d+)'),
+                          (os.path.join('android', 'build.gradle'), r'^\s*versionCode\s+(\d+)')):
+        path = os.path.join(repo, name)
+        if os.path.isfile(path):
+            with open(path, encoding='utf-8') as f:
+                match = re.search(pattern, f.read(), re.M)
+            if match:
+                return match.group(1)
+    return 'unknown'
 
 
 def main():

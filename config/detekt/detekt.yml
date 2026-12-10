@@ -1,0 +1,93 @@
+# Configuración de detekt para EDU Tycoon. Se suma a la configuración por defecto
+# (--build-upon-default-config) y copia el criterio de POW: reglas de corrección
+# activas y estilo relajado, para que la compuerta no se ahogue en ruido.
+#
+# La deuda que ya existía queda en baseline.xml y no bloquea. Solo fallan los
+# problemas nuevos. Regenerar el baseline (después de limpiar deuda o de subir
+# la versión de detekt), desde la raíz del repo:
+#   detekt-cli --create-baseline --baseline config/detekt/baseline.xml \
+#     --config config/detekt/detekt.yml --build-upon-default-config \
+#     --input core/src/main/kotlin,android/src/main/kotlin
+#
+# La regla de format() sin Locale (ImplicitDefaultLocale) necesita resolución de
+# tipos, que la CLI no tiene. La cubre README_for_IAs/tools/check_format_locale.py
+# en el job `assets`.
+
+build:
+  # 0: cualquier problema que no esté en el baseline hace fallar la compuerta.
+  maxIssues: 0
+  excludeCorrectable: false
+
+config:
+  validation: true
+  warningsAsErrors: false
+
+comments:
+  active: false
+
+complexity:
+  active: true
+  # LargeClass y LongMethod se quedan activas a propósito: GameScreen ya pasa de
+  # 2,600 líneas y nada nuevo debe crecer así (plan de refactor, §6.2).
+  LargeClass:
+    active: true
+  LongMethod:
+    active: true
+  LongParameterList:
+    active: false
+  CyclomaticComplexMethod:
+    active: false
+  NestedBlockDepth:
+    active: false
+  TooManyFunctions:
+    active: false
+  ComplexCondition:
+    active: true
+    threshold: 6
+
+coroutines:
+  active: true
+
+empty-blocks:
+  active: true
+  # libGDX obliga a implementar callbacks que aquí no hacen nada (pause, resume…).
+  EmptyFunctionBlock:
+    active: false
+
+exceptions:
+  active: true
+  # El try/catch genérico alrededor de la carga de assets es deliberado.
+  TooGenericExceptionCaught:
+    active: false
+  SwallowedException:
+    active: false
+
+naming:
+  # El paquete io.moviles.IPN_Tycoon no se puede renombrar: es el applicationId.
+  active: false
+
+performance:
+  active: true
+  SpreadOperator:
+    active: false
+
+potential-bugs:
+  active: true
+
+style:
+  active: true
+  # Un juego está lleno de coordenadas y colores; como compuerta sería ruido.
+  MagicNumber:
+    active: false
+  MaxLineLength:
+    active: false
+  WildcardImport:
+    active: false
+  ReturnCount:
+    active: false
+  LoopWithTooManyJumpStatements:
+    active: false
+  ForbiddenComment:
+    active: false
+  NewLineAtEndOfFile:
+    active: false

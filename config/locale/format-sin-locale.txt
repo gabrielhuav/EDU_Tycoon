@@ -1,0 +1,29 @@
+# format() sin Locale que ya existian. El job `assets` no los marca; cualquier
+# otro hace fallar la compuerta. Al corregir uno, quitalo de aqui o corre:
+#   python README_for_IAs/tools/check_format_locale.py --actualizar
+# Formato: <ruta><TAB><linea sin espacios a los lados>
+core/src/main/kotlin/io/moviles/IPN_Tycoon/BuildingInfoWindow.kt	v >= 1_000_000L -> "${"%.2f".format(v / 1_000_000.0)}M"
+core/src/main/kotlin/io/moviles/IPN_Tycoon/BuildingInfoWindow.kt	v >= 1_000L     -> "${"%.1f".format(v / 1_000.0)}K"
+core/src/main/kotlin/io/moviles/IPN_Tycoon/DecisionEventWindow.kt	v >= 1_000_000L -> "${"%.1f".format(v / 1_000_000.0)}M"
+core/src/main/kotlin/io/moviles/IPN_Tycoon/DecisionEventWindow.kt	v >= 1_000L     -> "${"%.0f".format(v / 1_000.0)}K"
+core/src/main/kotlin/io/moviles/IPN_Tycoon/DecoracionMenuWindow.kt	if (v % 1_000_000L == 0L) "${v / 1_000_000L}M" else "${"%.1f".format(m)}M"
+core/src/main/kotlin/io/moviles/IPN_Tycoon/DecoracionSpotWindow.kt	v >= 1_000_000L -> "${"%.2f".format(v / 1_000_000.0)}M"
+core/src/main/kotlin/io/moviles/IPN_Tycoon/DecoracionSpotWindow.kt	v >= 1_000L     -> "${"%.1f".format(v / 1_000.0)}K"
+core/src/main/kotlin/io/moviles/IPN_Tycoon/GameScreen.kt	v >= 1_000_000L -> "${"%.2f".format(v / 1_000_000.0)}M"
+core/src/main/kotlin/io/moviles/IPN_Tycoon/GameScreen.kt	v >= 1_000L     -> "${"%.1f".format(v / 1_000.0)}K"
+core/src/main/kotlin/io/moviles/IPN_Tycoon/GameScreen.kt	v >= 1_000 -> "${"%.1f".format(v / 1_000.0)}K"
+core/src/main/kotlin/io/moviles/IPN_Tycoon/PartidasGuardadas.kt	v >= 1_000_000L -> "${"%.1f".format(v / 1_000_000.0)}M"
+core/src/main/kotlin/io/moviles/IPN_Tycoon/PartidasGuardadas.kt	v >= 1_000L     -> "${"%.0f".format(v / 1_000.0)}K"
+core/src/main/kotlin/io/moviles/IPN_Tycoon/PauseMenuWindow.kt	v >= 1_000_000L -> "${"%.1f".format(v / 1_000_000.0)}M"
+core/src/main/kotlin/io/moviles/IPN_Tycoon/PauseMenuWindow.kt	v >= 1_000L     -> "${"%.0f".format(v / 1_000.0)}K"
+core/src/main/kotlin/io/moviles/IPN_Tycoon/ResumenDiaWindow.kt	v >= 1_000_000L -> "${"%.1f".format(v / 1_000_000.0)}M"
+core/src/main/kotlin/io/moviles/IPN_Tycoon/ResumenDiaWindow.kt	v >= 1_000L     -> "${"%.1f".format(v / 1_000.0)}K"
+core/src/main/kotlin/io/moviles/IPN_Tycoon/VentanasDeObra.kt	v >= 1_000_000L -> "${"%.2f".format(v / 1_000_000.0)}M"
+core/src/main/kotlin/io/moviles/IPN_Tycoon/VentanasDeObra.kt	v >= 1_000L     -> "${"%.1f".format(v / 1_000.0)}K"
+core/src/main/kotlin/io/moviles/IPN_Tycoon/engine/CicloDiaNoche.kt	return "%02d:%02d".format((totalMin / 60) % 24, totalMin % 60)
+core/src/main/kotlin/io/moviles/IPN_Tycoon/engine/HudMetricsHelper.kt	absV >= 1_000_000L -> "${"%.2f".format(absV / 1_000_000.0)}M"
+core/src/main/kotlin/io/moviles/IPN_Tycoon/engine/HudMetricsHelper.kt	absV >= 1_000L     -> "${"%.1f".format(absV / 1_000.0)}K"
+core/src/main/kotlin/io/moviles/IPN_Tycoon/engine/HudMetricsHelper.kt	return "$sign${"%,d".format(absV)}"
+core/src/main/kotlin/io/moviles/IPN_Tycoon/engine/HudMetricsHelper.kt	v >= 1_000 -> "${"%.1f".format(v / 1_000.0)}K"
+core/src/main/kotlin/io/moviles/IPN_Tycoon/rival/BitacoraRival.kt	v >= 1_000_000L -> "${"%.1f".format(v / 1_000_000.0)}M"
+core/src/main/kotlin/io/moviles/IPN_Tycoon/rival/BitacoraRival.kt	v >= 1_000L     -> "${"%.0f".format(v / 1_000.0)}K"
