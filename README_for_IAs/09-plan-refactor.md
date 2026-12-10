@@ -1,7 +1,7 @@
 # Plan de refactor: rendimiento, código, KMP y CI/CD
 
 Estado al 8 de diciembre de 2026, sobre `main` en `a7a0a52` (versión 1.4,
-versionCode 6, en revisión en Play). **Es solo un plan: no hay nada
+versionCode 6, ya en producción en Play). **Es solo un plan: no hay nada
 implementado.** Las mediciones se hicieron en un clon local con un arnés que no
 se subió al repo ([§1](#1-cómo-se-midió)). Los números de línea, como
 `GameScreen.kt:776`, son de ese commit.
@@ -910,8 +910,10 @@ F5 hay dos caminos:
 
 ## 7. Preguntas abiertas para Gabriel
 
-1. ¿La ficha de Play ya apunta a la política nueva? Se publicó el 9 de
-   diciembre de 2026 en `https://gabrielhuav.github.io/EDU_Tycoon/policy_en_es.html`, desde la rama `gh-pages` protegida.
+1. ¿Dónde va el enlace a la política dentro de la app, en el menú principal o
+   en la configuración? Play Console lo pide además del de la ficha. La ficha
+   ya apunta a la política nueva: el cambio se envió a revisión el 10 dic 2026
+   ([04](04-publicacion-play.md#política-de-privacidad)).
 2. ¿Está activa la firma de apps de Play? Si lo está, la llave de subida se
    puede recuperar ([§6.6](#66-secretos)).
 3. ¿La llave va a GitHub (opción 1) o sigue la firma a mano (opción 2)?
