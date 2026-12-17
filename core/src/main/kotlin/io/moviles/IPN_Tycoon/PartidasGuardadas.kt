@@ -180,11 +180,13 @@ class PartidasGuardadas(game: Main) : BaseScreen(game) {
                 textButton("ELIMINAR") {
                     style = borrarStyle
                     onChange {
-                        game.saveManager.eliminarSlot(slotNum) {
-                            loadSlots()
-                        }
+                        ConfirmarEliminarSlotWindow(slotNum, data) {
+                            game.saveManager.eliminarSlot(slotNum) {
+                                loadSlots()
+                            }
+                        }.also(AtardecerThemeUi::estilizarVentana).show(this@PartidasGuardadas.stage)
                     }
-                }.cell(width = slotWidth * 0.7f, height = 30f, padTop = 10f)
+                }.cell(width = slotWidth * 0.7f, height = 38f, padTop = 10f)
             }
         }
     }
@@ -214,12 +216,12 @@ class PartidasGuardadas(game: Main) : BaseScreen(game) {
     }
 
     private fun slotTitle(slotNum: Int, data: GameSaveData?): String = when {
-        data != null -> data.nombreEscuela.ifBlank { "Partida $slotNum" }
+        data != null -> SaveSlotDeleteRules.nombreVisible(slotNum, data.nombreEscuela)
         else         -> "+\nNUEVA PARTIDA"
     }
 
     private fun slotSubtitle(slotNum: Int, data: GameSaveData?): String = when {
-        data == null -> "Slot $slotNum vacio"
+        data == null -> SaveSlotDeleteRules.etiquetaSlotVacio(slotNum)
         else -> {
             val fecha = SimpleDateFormat("dd/MM/yy HH:mm", Locale.getDefault())
                 .format(Date(data.fechaGuardado))
